@@ -216,3 +216,39 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# ============================================================
+# SUPER-ICU patient-data exclusions (CRITICAL — do not remove)
+# ============================================================
+# Never commit any harmonised data files or source data
+*.parquet
+*.csv.gz
+*.tar.gz
+*.feather
+
+# Bulk data CSVs — block but allow small CDE configs explicitly
+data/
+output/
+audits/
+raw_stage/
+merged_stage/
+imputed_stage/
+exports/
+
+# Allow small CDE files (sub-MB text/inventory CSVs)
+!cde/*.csv
+!cde/*.yaml
+!cde/*.json
+!cde/*.tsv
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Credentials
+*.env
+*.key
+credentials*
+*.pem
+*.token

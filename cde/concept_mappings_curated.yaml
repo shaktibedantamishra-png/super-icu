@@ -1,0 +1,2952 @@
+# Super-ICU Hand-Curated Concept Mappings — v1.0 FINAL
+# Generated 2026-04-26 07:42
+# Authoritative source for Phase 2 extraction.
+# Edits should be made by hand with a paired commit message.
+
+metadata:
+  schema_version: '1.0'
+  created: '2026-04-26'
+  curator: Samir Samal, IMS and SUM Hospital, Bhubaneswar
+  curation_method: hand-curated batch dialogue with auto-match assistance
+  total_concepts: 161
+  tier_distribution:
+    t1: 144
+    t2: 15
+    t3: 2
+  confidence_distribution:
+    high: 149
+    medium: 12
+    low: 0
+  sources_locked:
+  - MIMIC-IV-3.1
+  - eICU-CRD-2.0
+  sources_pending:
+  - AmsterdamUMCdb
+  - HiRID-1.1.1
+  - NWICU-0.1.0
+  primary_thrust: sepsis_shock_vasopressor_dynamics
+  secondary_thrust: lung_protective_ventilation
+  derived_scores_supported:
+  - SOFA (components + total)
+  - qSOFA
+  - APACHE II
+  - AKI KDIGO (creatinine, urine output, combined)
+  - Sepsis-3 (suspected infection, onset, septic shock)
+  - Elixhauser flags + vanWalraven score
+  - Charlson Comorbidity Index
+  - ARDS Berlin (P/F approximation)
+  - Norepinephrine equivalent dose (Samal composite)
+  - Vent-free days at day 28 (classic ARDSnet)
+  key_clinical_decisions:
+    age_cap_elderly: 90 years
+    race_ethnicity_scheme: eICU 6-category harmonized + raw MIMIC retained
+    map_handling: '3 columns: invasive, noninvasive, best-with-source-flag'
+    driving_pressure_peep: set PEEP (Amato 2015 convention)
+    ventilator_mode_grain: coarse 5-bucket (VC/PC/SIMV/PSV/NIV) + raw retained
+    vfd_definition: classic ARDSnet (VFD=0 if dead by day 28)
+    mech_vent_detection: hybrid (procedure + signal)
+    gcs_verbal_intubated: overwrite to 1 (single column, scoring-ready)
+    apache2_oxygenation: P/F substitution (Pollard 2018)
+    kdigo_uo_periods: block periods (6h/12h/24h)
+    antibiotic_taxonomy: WHO ATC J01 fine-grain
+    comorbidity_indices: Elixhauser+vanWalraven AND Charlson (both)
+    glucose_strategy: single column, lab>POC preference, source flag
+    creatinine_strategy: lab primary, chartevents fallback
+    vasopressor_threshold_for_active: any rate >0
+    nee_formula: Samal composite (Goedhart + Kotani + metaraminol)
+concepts:
+  patient_id:
+    tier: 1
+    category: identifier
+    data_type: string
+    mimic:
+      table: patients
+      column: subject_id
+      note: Stable across hospital admissions
+    eicu:
+      table: patient
+      column: uniquepid
+      note: Stable across hospital admissions
+    curator: Direct column lookup, no ambiguity
+    confidence: high
+  hospital_admit_id:
+    tier: 1
+    category: identifier
+    data_type: integer
+    mimic:
+      table: admissions
+      column: hadm_id
+    eicu:
+      table: patient
+      column: patienthealthsystemstayid
+    curator: Direct column lookup
+    confidence: high
+  icu_stay_id:
+    tier: 1
+    category: identifier
+    data_type: integer
+    mimic:
+      table: icustays
+      column: stay_id
+    eicu:
+      table: patient
+      column: patientunitstayid
+    curator: Primary join key for time-series data
+    confidence: high
+  hospital_admit_time:
+    tier: 1
+    category: timestamp
+    data_type: datetime
+    mimic:
+      table: admissions
+      column: admittime
+      note: Formal hospital admission time, distinct from ED arrival
+    eicu:
+      table: patient
+      column: hospitaladmittime
+      note: Anchor for offset-based timestamps
+    curator: Hospital admission time only; ED arrival captured separately
+    confidence: high
+  ed_arrival_time:
+    tier: 1
+    category: timestamp
+    data_type: datetime
+    mimic:
+      table: edstays
+      column: intime
+      note: Only present when patient came via ED (mimic-iv-ed module)
+    eicu:
+      available: false
+      note: eICU has no ED component
+    curator: New concept added during curation. Enables door-to-treatment metrics in sepsis/trauma studies
+    confidence: high
+  hospital_discharge_time:
+    tier: 1
+    category: timestamp
+    data_type: datetime
+    mimic:
+      table: admissions
+      column: dischtime
+    eicu:
+      table: patient
+      column: hospitaldischargeoffset
+      derivation: hospitaladmittime + (hospitaldischargeoffset minutes)
+    curator: Direct column for MIMIC; derived from offset for eICU
+    confidence: high
+  icu_admit_time:
+    tier: 1
+    category: timestamp
+    data_type: datetime
+    mimic:
+      table: icustays
+      column: intime
+    eicu:
+      table: patient
+      column: hospitaladmittime
+      derivation: hospitaladmittime + (unitvisitnumber-derived offset)
+      note: eICU anchors to hospital admit; ICU admit is hospitaladmittime + 0 by convention for first ICU stay
+    curator: t=0 reference for time-series alignment
+    confidence: high
+  icu_discharge_time:
+    tier: 1
+    category: timestamp
+    data_type: datetime
+    mimic:
+      table: icustays
+      column: outtime
+    eicu:
+      table: patient
+      column: unitdischargeoffset
+      derivation: hospitaladmittime + unitdischargeoffset minutes
+    curator: Direct for MIMIC; offset-derived for eICU
+    confidence: high
+  death_time:
+    tier: 1
+    category: timestamp
+    data_type: datetime
+    mimic:
+      tables:
+      - patients.dod
+      - admissions.deathtime
+      derivation: COALESCE(admissions.deathtime, patients.dod). deathtime captures in-hospital death; dod includes out-of-hospital
+        follow-up.
+      note: patients.dod limited to ~1 year post-discharge in MIMIC-IV
+    eicu:
+      table: patient
+      columns:
+      - hospitaldischargestatus
+      - hospitaldischargeoffset
+      derivation: 'If hospitaldischargestatus=Expired: hospitaladmittime + hospitaldischargeoffset; else NULL'
+      note: eICU has no post-discharge mortality follow-up
+    curator: Composite source. Distinguish in-hospital vs out-of-hospital downstream as needed.
+    confidence: high
+  hospital_los_days:
+    tier: 1
+    category: outcome
+    data_type: numeric
+    unit: days
+    derivation: (hospital_discharge_time - hospital_admit_time) in days
+    note: Computed at extraction; no source column needed.
+    curator: Standard outcome metric
+    confidence: high
+  icu_los_days:
+    tier: 1
+    category: outcome
+    data_type: numeric
+    unit: days
+    mimic:
+      table: icustays
+      column: los
+      note: MIMIC pre-computes this; verify equals (outtime - intime)/86400 as sanity check
+    eicu:
+      derivation: unitdischargeoffset / 1440
+    curator: Use pre-computed where available, derive for eICU
+    confidence: high
+  ed_los_hours:
+    tier: 1
+    category: outcome
+    data_type: numeric
+    unit: hours
+    mimic:
+      table: edstays
+      derivation: (edstays.outtime - edstays.intime) in hours
+      note: Only present for ED-routed patients
+    eicu:
+      available: false
+      note: eICU has no ED component
+    curator: New concept added during curation alongside ed_arrival_time
+    confidence: high
+  sex:
+    tier: 1
+    category: demographics
+    data_type: categorical
+    allowed_values:
+    - M
+    - F
+    - Unknown
+    mimic:
+      table: patients
+      column: gender
+    eicu:
+      table: patient
+      column: gender
+      note: "May contain \"\" or \"Unknown\" \u2014 coalesce to Unknown"
+    curator: Direct column lookup; both sources use M/F string
+    confidence: high
+  age_years:
+    tier: 1
+    category: demographics
+    data_type: integer
+    unit: years
+    valid_range:
+    - 18
+    - 90
+    mimic:
+      table: patients
+      column: anchor_age
+      note: MIMIC anchor_age caps at 91 (de-identification); cap our value at 90
+    eicu:
+      table: patient
+      column: age
+      derivation: If age == '> 89' then 90, else integer cast
+      note: eICU stores age as string; "> 89" is HIPAA bucket
+    curator: Cap elderly at 90 (most published convention). MIMIC anchor_age == 91 also coerced to 90 for cross-database consistency.
+    confidence: high
+  race_ethnicity:
+    tier: 1
+    category: demographics
+    data_type: categorical
+    allowed_values:
+    - Caucasian
+    - African American
+    - Hispanic
+    - Asian
+    - Native American
+    - Other_Unknown
+    mimic:
+      table: admissions
+      column: race
+      derivation: "Map MIMIC race strings to eICU's 6 categories:\n   WHITE*                                    -> Caucasian\n\
+        \   BLACK*, AFRICAN*                          -> African American\n   HISPANIC*, LATINO*, SOUTH AMERICAN        ->\
+        \ Hispanic\n   ASIAN*                                    -> Asian\n   AMERICAN INDIAN*, ALASKA NATIVE*          ->\
+        \ Native American\n   PORTUGUESE, MULTI*, OTHER, UNKNOWN, *DECLINED*, UNABLE TO OBTAIN -> Other_Unknown"
+    eicu:
+      table: patient
+      column: ethnicity
+      derivation: Direct passthrough; map blank/'' to Other_Unknown
+    curator: Harmonized to eICU 6-category scheme. MIMIC granularity loss is acknowledged. Raw MIMIC string also retained
+      as race_ethnicity_raw_mimic.
+    confidence: medium
+    note: Document MIMIC->eICU mapping table in extraction script for transparency
+  race_ethnicity_raw_mimic:
+    tier: 3
+    category: demographics
+    data_type: string
+    mimic:
+      table: admissions
+      column: race
+    eicu:
+      available: false
+    curator: Raw MIMIC race string preserved for re-analysis; not harmonized
+    confidence: high
+  admission_weight_kg:
+    tier: 1
+    category: demographics
+    data_type: numeric
+    unit: kg
+    valid_range:
+    - 25
+    - 300
+    mimic:
+      table: chartevents
+      itemids:
+      - 226512
+      label: Admission Weight (Kg)
+      fallback_itemids:
+      - 224639
+      - 226531
+      fallback_note: 224639 daily weight first reading; 226531 admit wt non-IBW
+    eicu:
+      table: patient
+      column: admissionweight
+      note: Direct column
+    curator: Drug-dosing and PBW reference. MIMIC primary 226512; if missing for a stay, take earliest 224639 within 24h of
+      icu_admit_time.
+    confidence: high
+  daily_weight_kg:
+    tier: 1
+    category: demographics
+    data_type: time_series
+    unit: kg
+    valid_range:
+    - 25
+    - 300
+    mimic:
+      table: chartevents
+      itemids:
+      - 224639
+      label: Daily Weight
+    eicu:
+      table: nurseCharting
+      label_filter: weight
+      note: Not natively present; extract from nurseCharting where charted; expect heavy missingness
+    curator: Time-series. eICU has no canonical daily weight field; expect ~50%+ missingness on eICU side. Document missingness
+      clearly.
+    confidence: medium
+  discharge_weight_kg:
+    tier: 2
+    category: demographics
+    data_type: numeric
+    unit: kg
+    valid_range:
+    - 25
+    - 300
+    mimic:
+      table: chartevents
+      itemids:
+      - 224639
+      derivation: Last 224639 (Daily Weight) within 12h of icu_discharge_time
+      note: No dedicated discharge weight itemid; derive from last daily reading
+    eicu:
+      table: patient
+      column: dischargeweight
+      note: Direct column
+    curator: 'Demoted to Tier 2: derivation-heavy on MIMIC side. Useful for net fluid balance studies.'
+    confidence: medium
+  height_cm:
+    tier: 1
+    category: demographics
+    data_type: numeric
+    unit: cm
+    valid_range:
+    - 120
+    - 220
+    mimic:
+      table: chartevents
+      itemids:
+      - 226730
+      - 226707
+      label: 226730 = Height (cm); 226707 = Height (inches)
+      derivation: "Take 226730 if present; else convert 226707 (inches \xD7 2.54)"
+    eicu:
+      table: patient
+      column: admissionheight
+      note: Already in cm
+    curator: PBW input. MIMIC stores in mixed units; convert all to cm at extraction.
+    confidence: high
+  predicted_body_weight_kg:
+    tier: 1
+    category: demographics
+    data_type: numeric
+    unit: kg
+    derivation: "Devine formula:\n    Male:   PBW = 50 + 0.91 \xD7 (height_cm - 152.4)\n    Female: PBW = 45.5 + 0.91 \xD7\
+      \ (height_cm - 152.4)\n    NULL if height or sex missing."
+    note: Required denominator for tidal_volume_per_kg_PBW (lung-protective ventilation).
+    curator: Standard ARDSnet formula; identical across all sources.
+    confidence: high
+  icu_unit_type:
+    tier: 1
+    category: admission_metadata
+    data_type: categorical
+    mimic:
+      table: icustays
+      column: first_careunit
+      note: 'Free text: MICU, SICU, CCU, CSRU, NICU, TSICU, etc.'
+    eicu:
+      table: patient
+      column: unittype
+      note: 'Free text: Med-Surg ICU, Cardiac ICU, Neuro ICU, etc.'
+    curator: Raw passthrough; harmonization to a standard 5-bucket scheme (medical, surgical, cardiac, neuro, mixed) deferred
+      to study-specific code.
+    confidence: high
+  admit_source:
+    tier: 1
+    category: admission_metadata
+    data_type: categorical
+    mimic:
+      table: admissions
+      column: admission_location
+      note: EMERGENCY ROOM, PHYSICIAN REFERRAL, TRANSFER FROM HOSPITAL, etc.
+    eicu:
+      table: patient
+      column: unitadmitsource
+      note: Floor, Emergency Department, Operating Room, etc.
+    curator: Raw passthrough; MIMIC granularity > eICU. Document harmonization mapping in extraction script.
+    confidence: high
+  admit_type:
+    tier: 1
+    category: admission_metadata
+    data_type: categorical
+    mimic:
+      table: admissions
+      column: admission_type
+      note: EMERGENCY, ELECTIVE, URGENT, etc.
+    eicu:
+      table: patient
+      columns:
+      - unittype
+      - unitstaytype
+      derivation: Combine unittype + unitstaytype to approximate
+    curator: eICU lacks an admission_type-equivalent; combination is approximate. Flag for sensitivity in studies that depend
+      on this field.
+    confidence: medium
+  discharge_disposition:
+    tier: 1
+    category: admission_metadata
+    data_type: categorical
+    mimic:
+      table: admissions
+      column: discharge_location
+    eicu:
+      table: patient
+      column: hospitaldischargelocation
+    curator: Raw passthrough; harmonization to (Home, SNF, Rehab, AMA, Hospice, Death, Other) deferred
+    confidence: high
+  hospital_id:
+    tier: 1
+    category: admission_metadata
+    data_type: string
+    mimic:
+      value: MIMIC-BIDMC
+      note: Single-center; constant
+    eicu:
+      table: patient
+      column: hospitalid
+      note: "eICU has 335 hospitals \u2014 critical for multi-site analyses"
+    curator: Enables site-level mixed-effects modeling. MIMIC contributes one site.
+    confidence: high
+  hospital_mortality:
+    tier: 1
+    category: outcome
+    data_type: binary
+    derivation: "1 if death_time IS NOT NULL AND death_time <= hospital_discharge_time + 1 day, else 0.\n        For MIMIC:\
+      \ equivalent to admissions.hospital_expire_flag.\n        For eICU: equivalent to (hospitaldischargestatus == \"Expired\"\
+      )."
+    mimic_validation_column: admissions.hospital_expire_flag
+    eicu_validation_column: patient.hospitaldischargestatus
+    curator: Sanity check derived flag against pre-computed columns at extraction.
+    confidence: high
+  icu_mortality:
+    tier: 1
+    category: outcome
+    data_type: binary
+    derivation: 1 if death_time IS NOT NULL AND death_time <= icu_discharge_time + 1 day, else 0.
+    eicu_validation_column: patient.unitdischargestatus
+    curator: eICU has unitdischargestatus directly; MIMIC requires derivation from death_time vs outtime.
+    confidence: high
+  heart_rate:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: bpm
+    valid_range:
+    - 20
+    - 220
+    mimic:
+      table: chartevents
+      itemids:
+      - 220045
+      label: Heart Rate
+    eicu:
+      table: vitalPeriodic
+      column: heartrate
+      note: 5-minute interval bedside monitor data
+    curator: Single canonical itemid in MIMIC; fixed column in eICU
+    confidence: high
+  respiratory_rate:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: breaths_per_min
+    valid_range:
+    - 4
+    - 60
+    mimic:
+      table: chartevents
+      itemids:
+      - 220210
+      - 224690
+      label: 220210 = Respiratory Rate; 224690 = Respiratory Rate (Total) for vent patients
+      derivation: COALESCE first non-null per timestamp; 220210 primary, 224690 fallback
+    eicu:
+      table: vitalPeriodic
+      column: respiration
+    curator: 220210 covers spontaneous breathing; 224690 captures total RR (set+spontaneous) when on ventilator
+    confidence: high
+  temperature_c:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: degC
+    valid_range:
+    - 32
+    - 43
+    mimic:
+      table: chartevents
+      itemids:
+      - 223762
+      - 223761
+      label: 223762 = Temperature Celsius; 223761 = Temperature Fahrenheit
+      derivation: Use 223762 directly; convert 223761 via (F-32)*5/9 when 223762 missing
+    eicu:
+      table: vitalPeriodic
+      column: temperature
+      note: "Already \xB0C in eICU"
+    curator: Drop values <32 or >43 as artifact (likely sensor disconnect or unit confusion)
+    confidence: high
+  spo2:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: percent
+    valid_range:
+    - 50
+    - 100
+    mimic:
+      table: chartevents
+      itemids:
+      - 220277
+      label: O2 saturation pulseoxymetry
+      note: NOT 229862 (that is a sensor-in-place flag, not a value)
+    eicu:
+      table: vitalPeriodic
+      column: sao2
+      note: Despite column name, this is pulse ox SpO2, not arterial blood gas SaO2
+    curator: Single canonical itemid. Sensor-site tracking deferred (rare special-sensor cases accepted).
+    confidence: high
+  map_invasive:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 20
+    - 200
+    mimic:
+      table: chartevents
+      itemids:
+      - 220052
+      label: Arterial Blood Pressure mean
+      fallback_itemids:
+      - 225312
+      fallback_note: 225312 ART BP Mean (older itemid, retired but present in legacy stays)
+    eicu:
+      table: vitalPeriodic
+      column: systemicmean
+      note: Invasive arterial line MAP
+    curator: A-line MAP only. NULL when no arterial line in place.
+    confidence: high
+  map_noninvasive:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 20
+    - 200
+    mimic:
+      table: chartevents
+      itemids:
+      - 220181
+      label: Non Invasive Blood Pressure mean
+    eicu:
+      table: vitalAperiodic
+      column: noninvasivemean
+      note: NIBP cuff MAP, sampled aperiodically
+    curator: Cuff MAP only. Standalone column for sensitivity analyses comparing A-line vs cuff agreement.
+    confidence: high
+  map_best:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 20
+    - 200
+    derivation: COALESCE(map_invasive, map_noninvasive) at each timestamp. Companion column map_best_source records "invasive"
+      or "noninvasive".
+    note: Convenience column for studies that just need a MAP value. Use map_invasive or map_noninvasive for rigorous analyses.
+    curator: Derived. Most sepsis/shock studies use this column directly.
+    confidence: high
+  map_best_source:
+    tier: 1
+    category: vital_sign
+    data_type: categorical
+    allowed_values:
+    - invasive
+    - noninvasive
+    - none
+    derivation: CASE WHEN map_invasive IS NOT NULL THEN "invasive" WHEN map_noninvasive IS NOT NULL THEN "noninvasive" ELSE
+      "none" END
+    curator: Source provenance for map_best
+    confidence: high
+  sbp:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 40
+    - 250
+    mimic:
+      table: chartevents
+      itemids_invasive:
+      - 220050
+      itemids_noninvasive:
+      - 220179
+      label_invasive: Arterial Blood Pressure systolic
+      label_noninvasive: Non Invasive Blood Pressure systolic
+      derivation: COALESCE(220050, 220179) per timestamp
+    eicu:
+      tables:
+      - vitalPeriodic.systemicsystolic
+      - vitalAperiodic.noninvasivesystolic
+      derivation: COALESCE(systemicsystolic, noninvasivesystolic)
+    curator: Single column, invasive preferred, NIBP fallback. Mirror of map_best logic.
+    confidence: high
+  sbp_source:
+    tier: 1
+    category: vital_sign
+    data_type: categorical
+    allowed_values:
+    - invasive
+    - noninvasive
+    - none
+    derivation: Mirror of map_best_source for SBP
+    curator: Provenance flag for sbp
+    confidence: high
+  dbp:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 20
+    - 200
+    mimic:
+      table: chartevents
+      itemids_invasive:
+      - 220051
+      itemids_noninvasive:
+      - 220180
+      label_invasive: Arterial Blood Pressure diastolic
+      label_noninvasive: Non Invasive Blood Pressure diastolic
+      derivation: COALESCE(220051, 220180) per timestamp
+    eicu:
+      tables:
+      - vitalPeriodic.systemicdiastolic
+      - vitalAperiodic.noninvasivediastolic
+      derivation: COALESCE(systemicdiastolic, noninvasivediastolic)
+    curator: Mirror of sbp logic
+    confidence: high
+  dbp_source:
+    tier: 1
+    category: vital_sign
+    data_type: categorical
+    allowed_values:
+    - invasive
+    - noninvasive
+    - none
+    derivation: Mirror of map_best_source for DBP
+    curator: Provenance flag for dbp
+    confidence: high
+  cvp:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - -5
+    - 30
+    mimic:
+      table: chartevents
+      itemids:
+      - 220074
+      label: Central Venous Pressure
+    eicu:
+      table: vitalPeriodic
+      column: cvp
+    curator: Negative values valid in some clinical contexts (e.g., hypovolemia with spontaneous breathing). Range -5 to 30.
+    confidence: high
+  etco2:
+    tier: 1
+    category: vital_sign
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 0
+    - 80
+    mimic:
+      table: chartevents
+      itemids:
+      - 228640
+      label: EtCO2
+      note: NOT 220235 (that is PaCO2, an arterial blood gas value, not capnography)
+    eicu:
+      table: respiratoryCharting
+      label_filter: End Tidal CO2
+      fallback_table: nurseCharting
+      fallback_label_filter: End Tidal CO2
+    curator: 'Lung-protective ventilation marker. Spot-checked: 228640 is correct EtCO2 itemid (NOT the false-positive 220235
+      from earlier auto-matching).'
+    confidence: high
+  lactate:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mmol_per_L
+    valid_range:
+    - 0.2
+    - 30
+    mimic:
+      table: labevents
+      itemids:
+      - 50813
+      label: Lactate
+    eicu:
+      table: lab
+      label_filter: lactate
+    curator: 'Sepsis-3 criterion: >2 mmol/L despite fluid resus = septic shock'
+    confidence: high
+  ph_arterial:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: pH_units
+    valid_range:
+    - 6.5
+    - 7.8
+    mimic:
+      table: labevents
+      itemids:
+      - 50820
+      label: pH
+    eicu:
+      table: lab
+      label_filter: pH
+    curator: Both sources may include venous pH; filter by sample type when available
+    confidence: high
+  paco2:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 10
+    - 150
+    mimic:
+      table: labevents
+      itemids:
+      - 50818
+      label: pCO2
+    eicu:
+      table: lab
+      label_filter: paCO2
+    curator: Arterial. Distinct from EtCO2 (capnography); EtCO2 is in vital signs.
+    confidence: high
+  pao2:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 20
+    - 700
+    mimic:
+      table: labevents
+      itemids:
+      - 50821
+      label: pO2
+    eicu:
+      table: lab
+      label_filter: paO2
+    curator: P/F ratio numerator
+    confidence: high
+  hco3_arterial:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mEq_per_L
+    valid_range:
+    - 5
+    - 50
+    mimic:
+      table: labevents
+      itemids:
+      - 50882
+      label: Bicarbonate
+      note: Same itemid as serum bicarb in MIMIC; identical analyzer source. Filter by sample type if needed downstream.
+    eicu:
+      table: lab
+      label_filter: bicarbonate
+      note: eICU keys by labname; bicarbonate may appear in both ABG and chemistry contexts
+    curator: In MIMIC, ABG and chemistry bicarb share an itemid. Document and split by ABG-vs-chemistry only if a study needs
+      it.
+    confidence: high
+  base_excess:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mEq_per_L
+    valid_range:
+    - -25
+    - 25
+    mimic:
+      table: labevents
+      itemids:
+      - 50802
+      label: Base Excess
+    eicu:
+      table: lab
+      label_filter: Base Excess
+    confidence: high
+    curator: Acid-base assessment
+  hemoglobin:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: g_per_dL
+    valid_range:
+    - 3
+    - 22
+    mimic:
+      table: labevents
+      itemids:
+      - 51222
+      label: Hemoglobin
+    eicu:
+      table: lab
+      label_filter: Hgb
+    confidence: high
+    curator: Transfusion trigger; oxygen-carrying capacity
+  hematocrit:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: percent
+    valid_range:
+    - 10
+    - 70
+    mimic:
+      table: labevents
+      itemids:
+      - 51221
+      label: Hematocrit
+    eicu:
+      table: lab
+      label_filter: Hct
+    confidence: high
+    curator: Volume status proxy
+  platelet_count:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: K_per_uL
+    valid_range:
+    - 5
+    - 2000
+    mimic:
+      table: labevents
+      itemids:
+      - 51265
+      label: Platelet Count
+    eicu:
+      table: lab
+      label_filter: platelets x 1000
+    curator: SOFA coag component (<150 = 1 pt; <100 = 2; <50 = 3; <20 = 4)
+    confidence: high
+  wbc:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: K_per_uL
+    valid_range:
+    - 0.1
+    - 500
+    mimic:
+      table: labevents
+      itemids:
+      - 51301
+      label: White Blood Cells
+    eicu:
+      table: lab
+      label_filter: WBC x 1000
+    curator: SIRS criterion (>12 or <4); classic sepsis flag
+    confidence: high
+  sodium:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mEq_per_L
+    valid_range:
+    - 110
+    - 180
+    mimic:
+      table: labevents
+      itemids:
+      - 50983
+      label: Sodium
+    eicu:
+      table: lab
+      label_filter: sodium
+    curator: "NOT chartevents 229061 (Ertapenem sodium) \u2014 fuzzy false positive corrected"
+    confidence: high
+  potassium:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mEq_per_L
+    valid_range:
+    - 1.5
+    - 10
+    mimic:
+      table: labevents
+      itemids:
+      - 50971
+      label: Potassium
+    eicu:
+      table: lab
+      label_filter: potassium
+    curator: "NOT chartevents 225890 (Penicillin G potassium) \u2014 fuzzy false positive corrected"
+    confidence: high
+  chloride:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mEq_per_L
+    valid_range:
+    - 70
+    - 140
+    mimic:
+      table: labevents
+      itemids:
+      - 50902
+      label: Chloride
+    eicu:
+      table: lab
+      label_filter: chloride
+    confidence: high
+    curator: Strong-ion difference; chloride-rich resuscitation marker
+  bicarbonate_serum:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mEq_per_L
+    valid_range:
+    - 5
+    - 50
+    mimic:
+      table: labevents
+      itemids:
+      - 50882
+      label: Bicarbonate
+      note: Same itemid as hco3_arterial; both extracted
+    eicu:
+      table: lab
+      label_filter: bicarbonate
+    confidence: high
+    curator: Chemistry-panel bicarbonate; identical itemid as ABG bicarb in MIMIC
+  bun:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 1
+    - 250
+    mimic:
+      table: labevents
+      itemids:
+      - 51006
+      label: Urea Nitrogen
+    eicu:
+      table: lab
+      label_filter: BUN
+    curator: "NOT chartevents 220435 (just labeled \"Nitrogen\") and NOT eICU \"24h urine urea nitrogen\" \u2014 both fuzzy\
+      \ false positives corrected"
+    confidence: high
+  magnesium:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 0.5
+    - 10
+    mimic:
+      table: labevents
+      itemids:
+      - 50960
+      label: Magnesium
+    eicu:
+      table: lab
+      label_filter: magnesium
+    confidence: high
+    curator: Replete in critical illness; electrolyte panel
+  calcium_total:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 4
+    - 20
+    mimic:
+      table: labevents
+      itemids:
+      - 50893
+      label: Calcium, Total
+    eicu:
+      table: lab
+      label_filter: calcium
+    confidence: high
+    curator: Total calcium (albumin-bound + ionized)
+  calcium_ionized:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mmol_per_L
+    valid_range:
+    - 0.5
+    - 3
+    mimic:
+      table: labevents
+      itemids:
+      - 50808
+      label: Free Calcium
+    eicu:
+      table: lab
+      label_filter: ionized calcium
+    confidence: high
+    curator: Physiologically active fraction; preferred for citrate-anticoagulated CRRT
+  phosphate:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 0.5
+    - 15
+    mimic:
+      table: labevents
+      itemids:
+      - 50970
+      label: Phosphate
+    eicu:
+      table: lab
+      label_filter: phosphate
+    confidence: high
+    curator: Refeeding syndrome marker; CRRT replacement requirement
+  bilirubin_total:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 0.1
+    - 50
+    mimic:
+      table: labevents
+      itemids:
+      - 50885
+      label: Bilirubin, Total
+    eicu:
+      table: lab
+      label_filter: total bilirubin
+    curator: SOFA hepatic component (>1.2 = 1pt; >2 = 2; >6 = 3; >12 = 4)
+    confidence: high
+  ast:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: IU_per_L
+    valid_range:
+    - 5
+    - 10000
+    mimic:
+      table: labevents
+      itemids:
+      - 50878
+      label: Asparate Aminotransferase (AST)
+    eicu:
+      table: lab
+      label_filter: AST (SGOT)
+    confidence: high
+    curator: Hepatic injury marker
+  alt:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: IU_per_L
+    valid_range:
+    - 5
+    - 10000
+    mimic:
+      table: labevents
+      itemids:
+      - 50861
+      label: Alanine Aminotransferase (ALT)
+    eicu:
+      table: lab
+      label_filter: ALT (SGPT)
+    confidence: high
+    curator: Hepatocellular injury (more specific than AST)
+  albumin:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: g_per_dL
+    valid_range:
+    - 1
+    - 6
+    mimic:
+      table: labevents
+      itemids:
+      - 50862
+      label: Albumin
+    eicu:
+      table: lab
+      label_filter: albumin
+    confidence: high
+    curator: Synthetic liver function; corrected calcium denominator
+  inr:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: ratio
+    valid_range:
+    - 0.5
+    - 20
+    mimic:
+      table: labevents
+      itemids:
+      - 51237
+      label: INR(PT)
+    eicu:
+      table: lab
+      label_filter: PT - INR
+    confidence: high
+    curator: Anticoagulation assessment; SOFA ancillary
+  ptt:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: seconds
+    valid_range:
+    - 15
+    - 250
+    mimic:
+      table: labevents
+      itemids:
+      - 51275
+      label: PTT
+    eicu:
+      table: lab
+      label_filter: PTT
+    confidence: high
+    curator: Heparin monitoring; intrinsic pathway
+  fibrinogen:
+    tier: 2
+    category: lab
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 50
+    - 1500
+    mimic:
+      table: labevents
+      itemids:
+      - 51214
+      label: Fibrinogen, Functional
+    eicu:
+      table: lab
+      label_filter: fibrinogen
+    curator: "ISTH overt DIC score (<100 = 2pt; 100\u2013200 = 1pt). Hypofibrinogenemia transfusion trigger."
+    confidence: high
+  d_dimer:
+    tier: 2
+    category: lab
+    data_type: time_series
+    unit: ng_per_mL_FEU
+    valid_range:
+    - 0
+    - 100000
+    mimic:
+      table: labevents
+      itemids:
+      - 51196
+      label: D-Dimer
+    eicu:
+      table: lab
+      label_filter: D-dimer
+    curator: ISTH overt DIC score (>5x ULN = 3pt; >2-5x ULN = 2pt). Unit harmonization tricky (FEU vs DDU); document unit
+      at extraction.
+    confidence: medium
+  glucose:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 20
+    - 1000
+    mimic:
+      table:
+      - labevents
+      - chartevents
+      itemids_lab:
+      - 50931
+      - 50809
+      itemids_pointofcare:
+      - 225664
+      - 226537
+      - 220621
+      derivation: 'COALESCE per timestamp: lab (50931 serum, then 50809 whole blood) preferred; point-of-care (225664 fingerstick,
+        226537 whole blood bedside, 220621 serum chart) fallback'
+      label_lab: 50931=Glucose serum lab, 50809=Glucose whole-blood (ABG cartridge)
+      label_poc: 225664=Glucose finger stick, 226537=Glucose whole-blood bedside, 220621=Glucose serum chart
+    eicu:
+      table: lab
+      label_filter:
+      - glucose
+      - glucose - bedside
+      derivation: Use "glucose" labname; if missing, fall back to "glucose - bedside"
+    curator: Single column, lab preferred. Source provenance in glucose_source.
+    confidence: high
+  glucose_source:
+    tier: 1
+    category: lab
+    data_type: categorical
+    allowed_values:
+    - lab_serum
+    - lab_whole_blood
+    - pointofcare_fingerstick
+    - pointofcare_bedside
+    - unknown
+    derivation: Records which source produced glucose value at each timestamp
+    curator: Provenance flag for glucose
+    confidence: high
+  troponin:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: ng_per_mL
+    valid_range:
+    - 0
+    - 50
+    mimic:
+      table: labevents
+      itemids:
+      - 51003
+      label: Troponin T
+    eicu:
+      table: lab
+      label_filter: troponin - T
+    curator: MIMIC uses Troponin T (51003); some institutions use Troponin I (51002). Document if cohort spans both.
+    confidence: high
+  c_reactive_protein:
+    tier: 2
+    category: lab
+    data_type: time_series
+    unit: mg_per_L
+    valid_range:
+    - 0.1
+    - 500
+    mimic:
+      table: labevents
+      itemids:
+      - 50889
+      label: C-Reactive Protein
+    eicu:
+      table: lab
+      label_filter: CRP
+    curator: "NOT eICU \"Protein C\" (anticoagulant) \u2014 fuzzy false positive corrected. Inflammatory marker."
+    confidence: high
+  procalcitonin:
+    tier: 2
+    category: lab
+    data_type: time_series
+    unit: ng_per_mL
+    valid_range:
+    - 0
+    - 500
+    mimic:
+      table: labevents
+      itemids:
+      - 51125
+      label: Procalcitonin
+      note: Sparsely measured pre-2015; expect heavy missingness
+    eicu:
+      table: lab
+      label_filter: procalcitonin
+    curator: Tier 2 due to missingness. Sepsis biomarker; antibiotic stewardship.
+    confidence: medium
+  creatinine:
+    tier: 1
+    category: lab
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 0.1
+    - 30
+    mimic:
+      tables:
+      - labevents
+      - chartevents
+      itemid_lab:
+      - 50912
+      itemid_chart:
+      - 220615
+      derivation: COALESCE labevents 50912 first; if no lab measurement within window, use chartevents 220615
+      label_lab: Creatinine (lab)
+      label_chart: "Creatinine (serum) \u2014 bedside transcribed"
+    eicu:
+      table: lab
+      label_filter: creatinine
+    curator: Lab primary, chart fallback. KDIGO AKI staging input. Document timestamp source per row.
+    confidence: high
+  pf_ratio:
+    tier: 1
+    category: oxygenation_derived
+    data_type: time_series
+    unit: mmHg
+    valid_range:
+    - 30
+    - 700
+    derivation: pao2 / fio2_set
+    inputs:
+    - pao2
+    - fio2_set
+    note: 'Berlin ARDS thresholds: <300 mild, <200 moderate, <100 severe (with PEEP >=5). fio2_set MUST be fraction 0.21-1.00
+      (not percent) before division.'
+    curator: Lung-protective ventilation foundation. Skip rows where fio2_set < 0.21 or > 1.0 (data error).
+    confidence: high
+  sf_ratio:
+    tier: 1
+    category: oxygenation_derived
+    data_type: time_series
+    unit: ratio
+    valid_range:
+    - 50
+    - 500
+    derivation: spo2 / fio2_set
+    inputs:
+    - spo2
+    - fio2_set
+    note: Surrogate for P/F when no ABG. S/F 235 ~= P/F 200; S/F 315 ~= P/F 300. Cap spo2 at 97 to avoid plateau bias (above
+      97% the relationship saturates).
+    curator: 'Useful for retrospective cohorts with sparse ABG. Berlin-equivalent thresholds: <235 mild, <175 moderate, <89
+      severe.'
+    confidence: high
+  oxygenation_index:
+    tier: 2
+    category: oxygenation_derived
+    data_type: time_series
+    unit: index
+    valid_range:
+    - 1
+    - 100
+    derivation: (mean_airway_pressure * fio2_set * 100) / pao2
+    inputs:
+    - mean_airway_pressure
+    - fio2_set
+    - pao2
+    note: OI > 25 severe; > 40 = ECMO consideration in pediatrics. Less validated in adults but increasingly used in severe
+      ARDS literature.
+    curator: Tier 2 because mean_airway_pressure missingness is high in eICU. fio2_set as fraction; pao2 in mmHg.
+    confidence: high
+  anion_gap:
+    tier: 1
+    category: lab_derived
+    data_type: time_series
+    unit: mEq_per_L
+    valid_range:
+    - -5
+    - 50
+    derivation: sodium - (chloride + bicarbonate_serum)
+    inputs:
+    - sodium
+    - chloride
+    - bicarbonate_serum
+    note: 'Standard formula (without K+). Normal range 6-12. Elevated AG = HAGMA (lactic acidosis, ketoacidosis, uremia, toxins).
+      Albumin correction: every 1 g/dL drop in albumin raises true AG by ~2.5 mEq/L.'
+    curator: Standard convention without potassium. Use bicarbonate_serum (not hco3_arterial) for consistency.
+    confidence: high
+  corrected_calcium:
+    tier: 2
+    category: lab_derived
+    data_type: time_series
+    unit: mg_per_dL
+    valid_range:
+    - 4
+    - 20
+    derivation: calcium_total + 0.8 * (4 - albumin)
+    inputs:
+    - calcium_total
+    - albumin
+    note: "Payne formula. Adjusts total Ca for hypoalbuminemia. Use calcium_ionized directly when available \u2014 this derivation\
+      \ is fallback only."
+    curator: 'Tier 2: ionized calcium is the gold standard. Compute only when ionized missing.'
+    confidence: high
+  peep_set:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: cmH2O
+    valid_range:
+    - 0
+    - 30
+    mimic:
+      table: chartevents
+      itemids:
+      - 220339
+      label: PEEP set
+    eicu:
+      table: respiratoryCharting
+      label_filter: PEEP
+    curator: Driving-pressure denominator (Amato 2015 convention)
+    confidence: high
+  peep_total:
+    tier: 2
+    category: ventilation
+    data_type: time_series
+    unit: cmH2O
+    valid_range:
+    - 0
+    - 35
+    mimic:
+      table: chartevents
+      itemids:
+      - 224700
+      label: Total PEEP Level
+      note: Set + auto-PEEP; only present when expiratory hold performed
+    eicu:
+      table: respiratoryCharting
+      label_filter: Total PEEP
+    curator: Tier 2 due to heavy missingness. Use for auto-PEEP analyses only.
+    confidence: medium
+  fio2_set:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: fraction
+    valid_range:
+    - 0.21
+    - 1.0
+    mimic:
+      table: chartevents
+      itemids:
+      - 223835
+      label: Inspired O2 Fraction
+      note: MIMIC stores as percentage 21-100; divide by 100 to get fraction
+    eicu:
+      table: respiratoryCharting
+      label_filter: Set Fraction of Inspired Oxygen (FIO2)
+      note: eICU may mix percentage and fraction; detect by max value per stay
+    curator: 'CRITICAL: harmonize to fraction (0.21-1.0) at extraction. P/F and S/F formulas assume fraction.'
+    confidence: high
+  tidal_volume_set:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: mL
+    valid_range:
+    - 100
+    - 2000
+    mimic:
+      table: chartevents
+      itemids:
+      - 224684
+      label: Tidal Volume (set)
+    eicu:
+      table: respiratoryCharting
+      label_filter: Tidal Volume (set)
+    curator: Clinician-dialed; what they intended to deliver
+    confidence: high
+  tidal_volume_observed:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: mL
+    valid_range:
+    - 50
+    - 2000
+    mimic:
+      table: chartevents
+      itemids:
+      - 224685
+      label: Tidal Volume (observed)
+    eicu:
+      table: respiratoryCharting
+      label_filter_synonym: tidal_volume_observed
+      note: "eICU labels vary: \"Tidal Volume Observed\", \"Exhaled Tidal Volume\", etc. \u2014 fuzzy-match"
+    curator: Numerator for TV/kg PBW. The clinically relevant measurement.
+    confidence: high
+  tidal_volume_spontaneous:
+    tier: 2
+    category: ventilation
+    data_type: time_series
+    unit: mL
+    valid_range:
+    - 50
+    - 2000
+    mimic:
+      table: chartevents
+      itemids:
+      - 224686
+      label: Tidal Volume (spontaneous)
+    eicu:
+      available: false
+      note: Not separately tracked in eICU respiratoryCharting
+    curator: Patient-driven volume; useful for weaning trials. eICU-missing.
+    confidence: medium
+  tidal_volume_per_kg_pbw:
+    tier: 1
+    category: ventilation_derived
+    data_type: time_series
+    unit: mL_per_kg
+    valid_range:
+    - 3
+    - 20
+    derivation: tidal_volume_observed / predicted_body_weight_kg
+    inputs:
+    - tidal_volume_observed
+    - predicted_body_weight_kg
+    note: 'Lung-protective threshold: <=8 mL/kg PBW; ARDS target 6 mL/kg.'
+    curator: Foundational ARDSnet adherence metric
+    confidence: high
+  plateau_pressure:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: cmH2O
+    valid_range:
+    - 0
+    - 60
+    mimic:
+      table: chartevents
+      itemids:
+      - 224696
+      label: Plateau Pressure
+    eicu:
+      table: respiratoryCharting
+      label_filter: Plateau Pressure
+    curator: "Heavy missingness \u2014 RT performs end-inspiratory hold on demand. <30 cmH2O target."
+    confidence: high
+  peak_inspiratory_pressure:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: cmH2O
+    valid_range:
+    - 0
+    - 80
+    mimic:
+      table: chartevents
+      itemids:
+      - 224695
+      label: Peak Insp. Pressure
+    eicu:
+      table: respiratoryCharting
+      label_filter: Peak Inspiratory Pressure
+    curator: Continuously measured by ventilator; unlike Pplat, well-populated
+    confidence: high
+  mean_airway_pressure:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: cmH2O
+    valid_range:
+    - 0
+    - 50
+    mimic:
+      table: chartevents
+      itemids:
+      - 224697
+      label: Mean Airway Pressure
+    eicu:
+      table: respiratoryCharting
+      label_filter: Mean Airway Pressure
+    curator: Oxygenation index input; APRV-relevant
+    confidence: high
+  minute_ventilation:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: L_per_min
+    valid_range:
+    - 0
+    - 30
+    mimic:
+      table: chartevents
+      itemids:
+      - 224687
+      label: Minute Volume
+    eicu:
+      table: respiratoryCharting
+      label_filter: Minute Ventilation
+    curator: CO2 elimination proxy. Ventilatory ratio derivation input.
+    confidence: high
+  respiratory_rate_set_vent:
+    tier: 1
+    category: ventilation
+    data_type: time_series
+    unit: breaths_per_min
+    valid_range:
+    - 0
+    - 60
+    mimic:
+      table: chartevents
+      itemids:
+      - 224688
+      label: Respiratory Rate (Set)
+    eicu:
+      table: respiratoryCharting
+      label_filter: Respiratory Rate (set)
+    curator: Backup rate in assist modes; mandatory rate in PRVC/VC. Distinct from vital_sign respiratory_rate.
+    confidence: high
+  respiratory_rate_spontaneous_vent:
+    tier: 2
+    category: ventilation
+    data_type: time_series
+    unit: breaths_per_min
+    valid_range:
+    - 0
+    - 60
+    mimic:
+      table: chartevents
+      itemids:
+      - 224689
+      label: Respiratory Rate (spontaneous)
+    eicu:
+      table: respiratoryCharting
+      label_filter: Spontaneous Respiratory Rate
+    curator: Patient-triggered breaths; weaning readiness marker (RSBI input)
+    confidence: high
+  inspiratory_time:
+    tier: 2
+    category: ventilation
+    data_type: time_series
+    unit: seconds
+    valid_range:
+    - 0.3
+    - 5.0
+    mimic:
+      table: chartevents
+      itemids:
+      - 224738
+      label: Inspiratory Time
+    eicu:
+      table: respiratoryCharting
+      label_filter: Inspiratory Time
+    curator: I:E ratio derivation input. Heavy missingness in eICU.
+    confidence: medium
+  ventilator_mode_raw:
+    tier: 1
+    category: ventilation
+    data_type: string
+    mimic:
+      table: chartevents
+      itemids:
+      - 223849
+      label: Ventilator Mode
+    eicu:
+      table: respiratoryCareData
+      column: ventmode
+    curator: Free-text mode string preserved verbatim
+    confidence: high
+  ventilator_mode:
+    tier: 1
+    category: ventilation
+    data_type: categorical
+    allowed_values:
+    - VC
+    - PC
+    - SIMV
+    - PSV
+    - NIV
+    - other_unknown
+    derivation: "Coarse 5-bucket mapping from ventilator_mode_raw:\n        VC bucket   = strings matching: CMV, AC, A/C,\
+      \ Volume Control, VC, PRVC, VC-AC\n        PC bucket   = strings matching: PC, PCV, Pressure Control, PC-AC, APRV, BIPAP\
+      \ (vent)\n        SIMV bucket = strings matching: SIMV, SIMV+PS, SIMV-VC, SIMV-PC\n        PSV bucket  = strings matching:\
+      \ PSV, CPAP/PSV, CPAP, PS, Spont\n        NIV bucket  = strings matching: NIV, BiPAP, CPAP (mask), Mask CPAP\n     \
+      \   other_unknown = remainder"
+    note: Mapping table maintained in extraction script; document chosen mappings for audit
+    curator: Coarse for ML stability. ventilator_mode_raw retained for clinical sub-studies.
+    confidence: high
+  mech_vent_active:
+    tier: 1
+    category: ventilation
+    data_type: time_series_binary
+    derivation: "Hybrid (Strategy C):\n        STRICT TIER:\n            MIMIC: procedureevents itemid 225792 ('Invasive Ventilation')\
+      \ intervals\n            eICU:  respiratoryCareData.intubated=1 intervals\n        SIGNAL TIER (fallback when strict\
+      \ not present):\n            Any of the following itemids charted within 1h window:\n                MIMIC chartevents:\
+      \ 220339 (PEEP), 223835 (FiO2 set), 224685 (TV obs), \n                                   224695 (PIP), 224696 (Pplat),\
+      \ 223849 (vent mode)\n                eICU respiratoryCharting: any non-null value\n            AND ventilator_mode\
+      \ is NOT in {NIV} (exclude NIV-only periods)\n        Combine intervals; merge gaps <1h."
+    note: 'Coverage: ~85-90% strict, balance from signal tier'
+    curator: Hybrid is what most published ICU vent papers use. Document strict vs signal-tier per row.
+    confidence: high
+  mechanical_ventilation_episodes:
+    tier: 1
+    category: ventilation
+    data_type: intervals
+    derivation: Compute (start_time, end_time) intervals from mech_vent_active. Gap of <1h merged into single episode. One
+      stay can have multiple episodes if reintubated.
+    note: Used by vent_free_days_28 derivation
+    curator: Episode-level table for vent epidemiology
+    confidence: high
+  driving_pressure:
+    tier: 1
+    category: ventilation_derived
+    data_type: time_series
+    unit: cmH2O
+    valid_range:
+    - 0
+    - 50
+    derivation: plateau_pressure - peep_set
+    inputs:
+    - plateau_pressure
+    - peep_set
+    note: 'Amato 2015 convention (set PEEP). Lung-protective threshold <15. Only meaningful in passive ventilation: filter
+      to rows where respiratory_rate_set > 0 OR sedation depth allows passive measurement.'
+    curator: Set PEEP per Amato. Compute only when both inputs present in same time window.
+    confidence: high
+  static_compliance:
+    tier: 1
+    category: ventilation_derived
+    data_type: time_series
+    unit: mL_per_cmH2O
+    valid_range:
+    - 5
+    - 100
+    derivation: tidal_volume_observed / driving_pressure
+    inputs:
+    - tidal_volume_observed
+    - driving_pressure
+    note: 'Static (quasi-static) compliance from end-inspiratory hold. Normal ARDS range: 20-50; severe ARDS <20.'
+    curator: Same passive-ventilation caveat as driving_pressure
+    confidence: high
+  ards_berlin_pf:
+    tier: 1
+    category: ventilation_derived
+    data_type: categorical
+    allowed_values:
+    - none
+    - mild
+    - moderate
+    - severe
+    - unclassified
+    derivation: "APPROXIMATION \u2014 bilateral infiltrates criterion not assessed.\n        none:         pf_ratio > 300\
+      \ OR not on positive pressure\n        mild:         200 < pf_ratio <= 300 AND peep_set >= 5\n        moderate:    \
+      \ 100 < pf_ratio <= 200 AND peep_set >= 5\n        severe:                 pf_ratio <= 100 AND peep_set >= 5\n     \
+      \   unclassified: pf_ratio computed but PEEP <5 OR PEEP missing OR not on vent\n        "
+    note: BERLIN-PF approximation only. True Berlin requires bilateral infiltrates and acute onset. Document approximation
+      clearly in any paper using this column.
+    curator: Default-it choice. For MIMIC-CXR sub-studies, build ards_berlin_full separately.
+    confidence: medium
+  vent_free_days_28:
+    tier: 1
+    category: outcome_derived
+    data_type: integer
+    unit: days
+    valid_range:
+    - 0
+    - 28
+    derivation: "Classic ARDSnet 2000 convention:\n        IF death_time <= icu_admit_time + 28 days:\n            vfd = 0\n\
+      \        ELSE:\n            vent_days = total time on mech_vent_active in first 28 days (rounded to whole days)\n  \
+      \          vfd = MAX(0, 28 - vent_days)\n        Patient extubated and reintubated counts as continuous if gap <48h."
+    inputs:
+    - mechanical_ventilation_episodes
+    - icu_admit_time
+    - death_time
+    note: 'Classic definition: confounds mortality with vent-free time. Bodet-Contentin alternative (NULL if dead) deferred
+      to study-specific code.'
+    curator: Most clinical-trial-comparable definition. Document NULL vs 0 in any paper.
+    confidence: high
+  norepinephrine:
+    tier: 1
+    category: vasopressor
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 5
+    mimic:
+      table: inputevents
+      itemids:
+      - 221906
+      label: Norepinephrine
+      rate_columns:
+      - rate
+      - rateuom
+      note: inputevents stores intervals (starttime, endtime, rate); convert all rates to mcg/kg/min using admission_weight_kg
+    eicu:
+      table: infusionDrug
+      label_filter: Norepinephrine
+      note: 'Multiple label variants: Norepinephrine, Levophed, norepinephrine; use fuzzy match'
+    curator: First-line vasopressor in septic shock per SSC 2021. Convert to mcg/kg/min using admission_weight_kg.
+    confidence: high
+  epinephrine:
+    tier: 1
+    category: vasopressor
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 5
+    mimic:
+      table: inputevents
+      itemids:
+      - 221289
+      label: Epinephrine
+    eicu:
+      table: infusionDrug
+      label_filter: Epinephrine
+    curator: Adjunct vasopressor; also used in cardiac arrest and severe anaphylaxis
+    confidence: high
+  vasopressin:
+    tier: 1
+    category: vasopressor
+    data_type: time_series_intervals
+    unit: units_per_min
+    valid_range:
+    - 0
+    - 0.1
+    mimic:
+      table: inputevents
+      itemids:
+      - 222315
+      label: Vasopressin
+    eicu:
+      table: infusionDrug
+      label_filter: Vasopressin
+      note: eICU often charts as U/hour; divide by 60 to get U/min
+    curator: Adjunct in septic shock with escalating NE requirement. SSC 2021 add when NE > 0.25-0.5 mcg/kg/min.
+    confidence: high
+  dopamine:
+    tier: 1
+    category: vasopressor
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 50
+    mimic:
+      table: inputevents
+      itemids:
+      - 221662
+      label: Dopamine
+    eicu:
+      table: infusionDrug
+      label_filter: Dopamine
+    curator: Less commonly used post-DOPSEP trial. Still appears in older MIMIC stays and some eICU sites.
+    confidence: high
+  phenylephrine:
+    tier: 1
+    category: vasopressor
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 10
+    mimic:
+      table: inputevents
+      itemids:
+      - 221749
+      label: Phenylephrine
+    eicu:
+      table: infusionDrug
+      label_filter: Phenylephrine
+    curator: Pure alpha agonist. Common in OR-to-ICU transfers and refractory shock.
+    confidence: high
+  dobutamine:
+    tier: 1
+    category: inotrope
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 40
+    mimic:
+      table: inputevents
+      itemids:
+      - 221653
+      label: Dobutamine
+    eicu:
+      table: infusionDrug
+      label_filter: Dobutamine
+    curator: Beta-1 agonist. Cardiogenic shock and sepsis with myocardial dysfunction.
+    confidence: high
+  milrinone:
+    tier: 1
+    category: inotrope
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 1
+    mimic:
+      table: inputevents
+      itemids:
+      - 221986
+      label: Milrinone
+    eicu:
+      table: infusionDrug
+      label_filter: Milrinone
+    curator: PDE-3 inhibitor. CHF, post-cardiac surgery. Renal dose adjustment needed.
+    confidence: high
+  angiotensin_ii:
+    tier: 2
+    category: vasopressor
+    data_type: time_series_intervals
+    unit: ng_per_kg_per_min
+    valid_range:
+    - 0
+    - 80
+    mimic:
+      table: inputevents
+      itemids:
+      - 229764
+      label: Angiotensin II (Giapreza)
+      note: FDA approved 2017; sparse pre-2018 data
+    eicu:
+      table: infusionDrug
+      label_filter: Angiotensin
+      note: Very sparse in eICU 2.0 (data through 2014)
+    curator: 'Tier 2 due to sparse coverage. Refractory vasodilatory shock. Note: dosed in ng/kg/min, NOT mcg.'
+    confidence: high
+  metaraminol:
+    tier: 3
+    category: vasopressor
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 50
+    mimic:
+      available: false
+      note: Not in standard US ICU formulary; ~zero records expected
+    eicu:
+      available: false
+      note: Same
+    aumcdb:
+      note: May be present in European/AUMCdb data
+    indian_institutional:
+      note: Common in Indian/UK/AU practice; placeholder for future data sources
+    curator: Tier 3 placeholder. Will be ~zero in MIMIC/eICU but enables forward-compatibility with Indian institutional data.
+    confidence: high
+  norepinephrine_equivalent_dose:
+    tier: 1
+    category: vasopressor_derived
+    data_type: time_series
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 10
+    derivation: "Samal composite NEE 2026, derived from Goedhart 2018 + Kotani 2023:\n    NEE (mcg/kg/min) = norepinephrine\n\
+      \                     + epinephrine\n                     + (phenylephrine / 10)\n                     + (dopamine /\
+      \ 100)\n                     + (metaraminol / 8)\n                     + (vasopressin_units_per_min * 2.5)\n       \
+      \              + (angiotensin_ii_ng_per_kg_per_min * 0.01)\n\n    Unit harmonization required at extraction:\n    -\
+      \ All catecholamines: mcg/kg/min using admission_weight_kg\n    - Vasopressin: convert U/hr to U/min (divide by 60)\n\
+      \    - Angiotensin II: keep in ng/kg/min, then *0.01 yields mcg/kg/min equivalent\n\n    Citations: Goedhart AC. Crit\
+      \ Care Med 2018; Kotani Y. JAMA 2023; SSC 2021 guidelines."
+    inputs:
+    - norepinephrine
+    - epinephrine
+    - phenylephrine
+    - dopamine
+    - metaraminol
+    - vasopressin
+    - angiotensin_ii
+    note: Compute at the same time grid as individual vasopressors (typically hourly bins). Sum is over instantaneous rates;
+      integrate over time for cumulative dose if needed.
+    curator: Samal composite includes all vasopressor classes including AT2 and metaraminol. For pure-Goedhart comparability,
+      drop AT2 and metaraminol terms.
+    confidence: high
+  on_vasopressors:
+    tier: 1
+    category: vasopressor_derived
+    data_type: time_series_binary
+    derivation: "True if any of the following has rate > 0 at the timestamp:\n    norepinephrine, epinephrine, vasopressin,\
+      \ dopamine, phenylephrine, angiotensin_ii.\n    Inotropes (dobutamine, milrinone) excluded \u2014 these treat low CO,\
+      \ not vasodilation."
+    inputs:
+    - norepinephrine
+    - epinephrine
+    - vasopressin
+    - dopamine
+    - phenylephrine
+    - angiotensin_ii
+    note: 'Sensitive threshold: includes clinically trivial doses (e.g., 0.01 mcg/kg/min phenylephrine for permissive low-dose
+      support). For meaningful threshold, use NEE >= 0.1 mcg/kg/min downstream.'
+    curator: Inclusive definition. Septic-shock papers should re-threshold downstream.
+    confidence: high
+  propofol:
+    tier: 1
+    category: sedation
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 200
+    mimic:
+      table: inputevents
+      itemids:
+      - 222168
+      label: Propofol
+    eicu:
+      table: infusionDrug
+      label_filter: Propofol
+    curator: Standard ICU sedative. PRIS risk at high doses; track cumulative for >48h infusions.
+    confidence: high
+  dexmedetomidine:
+    tier: 1
+    category: sedation
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_hr
+    valid_range:
+    - 0
+    - 1.5
+    mimic:
+      table: inputevents
+      itemids:
+      - 229420
+      - 225150
+      label: Dexmedetomidine (Precedex)
+      note: Two itemids may exist for legacy and current charting
+    eicu:
+      table: infusionDrug
+      label_filter: Dexmedetomidine
+    curator: Light sedation; preserves spontaneous respiration. SSCM 2018 PADIS guideline preferred.
+    confidence: high
+  midazolam:
+    tier: 1
+    category: sedation
+    data_type: time_series_intervals
+    unit: mg_per_hr
+    valid_range:
+    - 0
+    - 30
+    mimic:
+      table: inputevents
+      itemids:
+      - 221668
+      label: Midazolam (Versed)
+    eicu:
+      table: infusionDrug
+      label_filter: Midazolam
+    curator: Benzodiazepine; delirium risk. PADIS guidelines suggest avoidance when possible.
+    confidence: high
+  fentanyl:
+    tier: 1
+    category: analgesia
+    data_type: time_series_intervals
+    unit: mcg_per_hr
+    valid_range:
+    - 0
+    - 500
+    mimic:
+      table: inputevents
+      itemids:
+      - 221744
+      - 225942
+      label: 221744 Fentanyl, 225942 Fentanyl (Concentrate)
+    eicu:
+      table: infusionDrug
+      label_filter: Fentanyl
+    curator: Most common ICU opioid analgesic. Continuous + bolus charting.
+    confidence: high
+  cisatracurium:
+    tier: 1
+    category: paralytic
+    data_type: time_series_intervals
+    unit: mcg_per_kg_per_min
+    valid_range:
+    - 0
+    - 5
+    mimic:
+      table: inputevents
+      itemids:
+      - 222062
+      label: Cisatracurium
+    eicu:
+      table: infusionDrug
+      label_filter: Cisatracurium
+    curator: NMBA of choice in severe ARDS (ACURASYS, ROSE trials). Track 48h ARDS protocol windows.
+    confidence: high
+  on_sedation:
+    tier: 1
+    category: sedation
+    data_type: time_series_binary
+    derivation: Any of (propofol, dexmedetomidine, midazolam) with rate > 0 at timestamp
+    inputs:
+    - propofol
+    - dexmedetomidine
+    - midazolam
+    note: Useful for stratifying driving-pressure analyses (passive ventilation marker)
+    curator: Excludes opioids; opioids alone often charted alongside light sedation
+    confidence: high
+  gcs_eye:
+    tier: 1
+    category: neuro_score
+    data_type: time_series_integer
+    unit: score
+    valid_range:
+    - 1
+    - 4
+    mimic:
+      table: chartevents
+      itemids:
+      - 220739
+      label: GCS - Eye Opening
+    eicu:
+      table: nurseCharting
+      label_filter: Eye Opening
+    curator: SOFA neuro and APACHE II input
+    confidence: high
+  gcs_verbal:
+    tier: 1
+    category: neuro_score
+    data_type: time_series_integer
+    unit: score
+    valid_range:
+    - 1
+    - 5
+    mimic:
+      table: chartevents
+      itemids:
+      - 223900
+      label: GCS - Verbal Response
+    eicu:
+      table: nurseCharting
+      label_filter: Verbal Response
+    derivation: 'IF mech_vent_active OR raw value indicates intubation (charted as "1.0 ET/Trach" or "T"): gcs_verbal = 1.
+      ELSE: raw integer.'
+    note: "APACHE II / SOFA convention: intubated patients get verbal score of 1 (worst). Raw \"T\" charting overwritten with\
+      \ 1 at extraction. No separate raw column retained \u2014 simplest implementation."
+    curator: Overwrite-with-1-when-intubated convention. Standard in published critical care databases.
+    confidence: high
+  gcs_motor:
+    tier: 1
+    category: neuro_score
+    data_type: time_series_integer
+    unit: score
+    valid_range:
+    - 1
+    - 6
+    mimic:
+      table: chartevents
+      itemids:
+      - 223901
+      label: GCS - Motor Response
+    eicu:
+      table: nurseCharting
+      label_filter: Motor Response
+    curator: Best motor response across all four limbs
+    confidence: high
+  gcs_total:
+    tier: 1
+    category: neuro_score
+    data_type: time_series_integer
+    unit: score
+    valid_range:
+    - 3
+    - 15
+    derivation: gcs_eye + gcs_verbal + gcs_motor (verbal already 1 when intubated)
+    inputs:
+    - gcs_eye
+    - gcs_verbal
+    - gcs_motor
+    note: Computed at extraction. Where any component missing, total is NULL.
+    curator: 'SOFA neuro: GCS 13-14=1pt; 10-12=2; 6-9=3; <6=4. APACHE II: 15-GCS contribution.'
+    confidence: high
+  rass:
+    tier: 1
+    category: sedation_score
+    data_type: time_series_integer
+    unit: score
+    valid_range:
+    - -5
+    - 4
+    mimic:
+      table: chartevents
+      itemids:
+      - 228096
+      label: Richmond-RAS Scale
+    eicu:
+      table: nurseCharting
+      label_filter: Sedation Scale
+      note: eICU sometimes uses RASS, sometimes Ramsay; verify by label content
+    curator: 'PADIS guideline target: RASS 0 to -2 (light sedation). Used to filter passive-vent rows for driving-pressure
+      validity.'
+    confidence: high
+  cam_icu:
+    tier: 2
+    category: delirium_score
+    data_type: time_series_categorical
+    allowed_values:
+    - Positive
+    - Negative
+    - Unable to Assess
+    - Unknown
+    mimic:
+      table: chartevents
+      itemids:
+      - 228332
+      - 228334
+      - 228335
+      - 228337
+      note: '228332 CAM-ICU MS Change; 228334 Inattention; 228335 Disorganized thinking; 228337 RASS Loaded. Compose the assessment
+        from these four. The simplest store: store 228332 as the screening flag and document.'
+    eicu:
+      table: nurseCharting
+      label_filter: Delirium Scale
+      note: Sparse in eICU; expect ~30-40% missingness
+    curator: Tier 2 due to eICU coverage. Composite assessment; document derivation choice if used in publication.
+    confidence: medium
+  urine_output:
+    tier: 1
+    category: output
+    data_type: time_series
+    unit: mL
+    valid_range:
+    - 0
+    - 5000
+    mimic:
+      table: outputevents
+      itemids:
+      - 226559
+      - 226560
+      - 226561
+      - 226584
+      - 226563
+      - 226564
+      - 226565
+      - 226567
+      - 226557
+      - 226558
+      label: 226559 Foley; 226560 Void; 226561 Condom Cath; 226584 Ileoconduit; 226563 Suprapubic; others = various drains/diversions
+      note: 'Composite: SUM all urine-output itemids per timestamp (some patients have multiple sources)'
+    eicu:
+      table: intakeOutput
+      celllabel_filter: Urine
+      note: eICU stores intake/output in long-format with celllabel; filter and sum
+    curator: KDIGO AKI staging input. Composite urine = sum across all output ports.
+    confidence: high
+  crystalloid_volume:
+    tier: 1
+    category: fluid_input
+    data_type: time_series_intervals
+    unit: mL
+    valid_range:
+    - 0
+    - 50000
+    mimic:
+      table: inputevents
+      itemids:
+      - 225158
+      - 225828
+      - 225943
+      - 220949
+      - 225825
+      label: 225158 NS 0.9%; 225828 LR; 225943 Plasmalyte-A; 220949 D5W; 225825 NS 0.45%
+      note: inputevents stores intervals (starttime, endtime, amount); amount is the volume
+    eicu:
+      tables:
+      - infusionDrug
+      - intakeOutput
+      note: 'eICU splits crystalloids across infusionDrug (continuous) and intakeOutput (boluses); fuzzy-match drugname/celllabel
+        for: "0.9% NaCl", "Lactated Ringers", "Plasmalyte", "D5W", "0.45% NS"'
+    curator: Sum across all crystalloid types. Document per-fluid breakdown if a study needs balanced-vs-unbalanced comparison.
+    confidence: high
+  colloid_volume:
+    tier: 2
+    category: fluid_input
+    data_type: time_series_intervals
+    unit: mL
+    valid_range:
+    - 0
+    - 5000
+    mimic:
+      table: inputevents
+      itemids:
+      - 220864
+      - 220862
+      - 220863
+      label: 220864 Albumin 5%; 220862 Albumin 25%; 220863 Albumin 25% (volume expander)
+      note: Hetastarch use post-CHEST trial declined; few records
+    eicu:
+      tables:
+      - infusionDrug
+      - intakeOutput
+      note: 'fuzzy-match for: "Albumin", "Hetastarch", "Voluven"'
+    curator: Tier 2 due to declining clinical use. Albumin-only in modern practice.
+    confidence: high
+  prbc_transfusion:
+    tier: 1
+    category: blood_product
+    data_type: time_series_intervals
+    unit: mL
+    valid_range:
+    - 0
+    - 5000
+    mimic:
+      table: inputevents
+      itemids:
+      - 225168
+      label: Packed Red Blood Cells
+      note: 1 unit ~ 300 mL. Some sites chart in units, some in mL; harmonize at extraction.
+    eicu:
+      table: intakeOutput
+      celllabel_filter: Packed Red Blood Cells
+      note: eICU mostly volumes; some sites units
+    curator: Transfusion trigger studies (TRICC, TRISS) need this. Track unit-to-mL conversion provenance.
+    confidence: high
+  ffp_transfusion:
+    tier: 1
+    category: blood_product
+    data_type: time_series_intervals
+    unit: mL
+    valid_range:
+    - 0
+    - 3000
+    mimic:
+      table: inputevents
+      itemids:
+      - 220970
+      - 226367
+      label: 220970 Fresh Frozen Plasma; 226367 also FFP
+    eicu:
+      table: intakeOutput
+      celllabel_filter: Fresh Frozen Plasma
+    curator: Massive transfusion protocol component. 1 unit ~ 200-250 mL.
+    confidence: high
+  platelet_transfusion:
+    tier: 1
+    category: blood_product
+    data_type: time_series_intervals
+    unit: mL
+    valid_range:
+    - 0
+    - 1000
+    mimic:
+      table: inputevents
+      itemids:
+      - 225170
+      label: Platelets
+      note: 1 apheresis unit ~ 200-300 mL; pooled platelets ~ 50 mL/unit pooled to 6
+    eicu:
+      table: intakeOutput
+      celllabel_filter: Platelets
+    curator: Charting unit varies by site (apheresis vs pooled); document at extraction.
+    confidence: high
+  fluid_balance_24h:
+    tier: 1
+    category: fluid_derived
+    data_type: time_series
+    unit: mL
+    derivation: "Net fluid balance over rolling 24h windows:\n        SUM(all inputs in window) - SUM(urine_output in window).\n\
+      \        Inputs: crystalloid + colloid + blood_products + drug-vehicle volumes.\n        Outputs: urine + drains/NG\
+      \ (when present); insensible losses NOT subtracted.\n        Computed at each ICU hour mark; windows are NON-overlapping\
+      \ calendar days from icu_admit_time."
+    inputs:
+    - crystalloid_volume
+    - colloid_volume
+    - prbc_transfusion
+    - ffp_transfusion
+    - platelet_transfusion
+    - urine_output
+    note: 'Sepsis resuscitation: positive cumulative balance >7L by day 5 = mortality predictor.'
+    curator: Insensible losses (~500 mL/24h) not modeled; downstream studies can adjust.
+    confidence: high
+  cumulative_fluid_balance:
+    tier: 1
+    category: fluid_derived
+    data_type: time_series
+    unit: mL
+    derivation: Running sum of fluid_balance from icu_admit_time to current timestamp
+    inputs:
+    - fluid_balance_24h
+    curator: Standard in fluid-overload research (FACTT trial outcomes pattern)
+    confidence: high
+  aki_kdigo_uo_stage:
+    tier: 1
+    category: renal_derived
+    data_type: time_series_categorical
+    allowed_values:
+    - 0
+    - 1
+    - 2
+    - 3
+    derivation: "KDIGO 2012 urine output criteria, BLOCK-PERIOD implementation:\n        Compute UO/kg/hr in 6h, 12h, 24h\
+      \ fixed blocks (anchored to icu_admit_time).\n        Stage 1: UO <0.5 mL/kg/hr for 6-12h\n        Stage 2: UO <0.5\
+      \ mL/kg/hr for >=12h\n        Stage 3: UO <0.3 mL/kg/hr for >=24h OR anuria (UO=0) for >=12h\n        Stage 0: none\
+      \ of above OR insufficient data\n        Use admission_weight_kg as denominator."
+    inputs:
+    - urine_output
+    - admission_weight_kg
+    - icu_admit_time
+    note: Block-period implementation per KDIGO standard. Companion to creatinine-based staging.
+    curator: Combined AKI staging (creatinine OR UO criteria, take max) deferred to severity-score batch.
+    confidence: high
+  blood_culture_drawn:
+    tier: 1
+    category: microbiology
+    data_type: time_series_event
+    mimic:
+      table: microbiologyevents
+      filter: spec_type_desc IN ('BLOOD CULTURE', 'BLOOD CULTURE - NEONATE', 'BLOOD CULTURE - PEDIATRIC')
+      timestamp_columns:
+      - charttime
+      - chartdate
+      note: Use charttime if not null else chartdate
+    eicu:
+      table: microLab
+      filter: culturesite = 'Blood'
+      timestamp_column: culturetakenoffset
+      note: Convert offset to absolute timestamp via hospitaladmittime
+    curator: 'Sepsis-3 onset proxy: blood culture drawn within +/-24h of antibiotic administration'
+    confidence: high
+  blood_culture_positive:
+    tier: 1
+    category: microbiology
+    data_type: time_series_event
+    derivation: "True if blood culture grew any organism, EXCLUDING typical contaminants:\n    - Coagulase-negative Staphylococcus\
+      \ species (single bottle only \u2014 both bottles = pathogen)\n    - Diphtheroids / Corynebacterium (non-jeikeium)\n\
+      \    - Bacillus (non-cereus)\n    - Propionibacterium / Cutibacterium acnes\n    - Micrococcus\n    Two-bottle positivity\
+      \ for any of above is treated as pathogen."
+    inputs:
+    - blood_culture_drawn
+    mimic:
+      derivation_note: Use microbiologyevents.org_name; aggregate per spec_itemid (one collection)
+    eicu:
+      derivation_note: Use microLab.organism; aggregate per culturetakenoffset+culturesite
+    note: Contaminant rule based on CDC NHSN guidance.
+    curator: Conservative contaminant filtering. Document in extraction script.
+    confidence: high
+  any_culture_drawn:
+    tier: 1
+    category: microbiology
+    data_type: time_series_event
+    mimic:
+      table: microbiologyevents
+      filter: all spec types
+      note: Includes urine, sputum, wound, CSF, pleural, peritoneal, etc.
+    eicu:
+      table: microLab
+      filter: all culturesite values
+    curator: 'Sepsis-3 broad onset: ANY culture drawn (not just blood) qualifies as suspected infection'
+    confidence: high
+  antibiotic_administered:
+    tier: 1
+    category: antibiotic
+    data_type: time_series_intervals
+    mimic:
+      tables:
+      - inputevents
+      - emar
+      - prescriptions
+      note: Continuous infusions in inputevents; discrete doses in emar (eMAR table from MIMIC-IV-Note module) or prescriptions
+        table. Use emar.charttime as administration timestamp; prescriptions for backup.
+    eicu:
+      tables:
+      - medication
+      - infusionDrug
+      note: medication table for boluses; infusionDrug for continuous
+    curator: 'Identification: drug name fuzzy-matched against ATC J01 reference list.
+
+      Reference list maintained separately at cde/abx_atc_j01.csv with columns:
+
+      generic_name, brand_names, atc_code, atc_class.
+
+      Build during extraction; validate manually.'
+    confidence: high
+  antibiotic_atc_class_active:
+    tier: 1
+    category: antibiotic
+    data_type: time_series_categorical
+    taxonomy: WHO ATC J01 hierarchy
+    allowed_values:
+    - J01CA
+    - J01CE
+    - J01CF
+    - J01CR
+    - J01DB
+    - J01DC
+    - J01DD
+    - J01DE
+    - J01DF
+    - J01DH
+    - J01DI
+    - J01EA
+    - J01EE
+    - J01FA
+    - J01FF
+    - J01GA
+    - J01GB
+    - J01MA
+    - J01XA
+    - J01XB
+    - J01XC
+    - J01XD
+    - J01XE
+    - J01XX
+    - J02
+    - J05
+    - other_unknown
+    derivation: 'For each timestamp, list of ATC classes with at least one drug active.
+
+      A drug is "active" during its administration interval (from emar.charttime to charttime + duration);
+
+      for boluses without explicit duration, assume 24h coverage for cephalosporins/carbapenems/aminoglycosides,
+
+      12h for vancomycin loading, etc. Use class-specific defaults (document in extraction).'
+    inputs:
+    - antibiotic_administered
+    note: Generic-name to ATC mapping table maintained at cde/abx_atc_j01.csv. Built during Phase 2 by enumerating distinct
+      drug names from both sources.
+    curator: Fine-grain ATC J01 taxonomy. Future-proof for AMR research and direct linkage with RESIST-TB ICU India grant.
+      Supports any sub-aggregation downstream (e.g., "carbapenem-or-glycopeptide" for ESKAPE coverage).
+    confidence: high
+  icd_diagnoses_raw:
+    tier: 1
+    category: diagnosis
+    data_type: long_table
+    mimic:
+      tables:
+      - diagnoses_icd
+      - d_icd_diagnoses
+      columns:
+      - subject_id
+      - hadm_id
+      - icd_code
+      - icd_version
+      - seq_num
+      note: icd_version is 9 or 10; both present in MIMIC-IV. Join d_icd_diagnoses for human-readable label.
+    eicu:
+      table: diagnosis
+      columns:
+      - patientunitstayid
+      - icd9code
+      - diagnosisstring
+      - diagnosispriority
+      note: "icd9code is comma-separated string; can be ICD-9 or ICD-10 despite column name. Often null \u2014 use diagnosisstring\
+        \ fallback."
+    curator: Long-format table (one row per diagnosis per hospitalization). Source for both Elixhauser and Charlson.
+    confidence: high
+  diagnoses_present_on_admission:
+    tier: 2
+    category: diagnosis
+    data_type: long_table
+    mimic:
+      tables:
+      - diagnoses_icd
+      note: MIMIC-IV diagnoses_icd does NOT include POA flag. Must derive from sequence number and admission_type, or accept
+        lack of POA.
+    eicu:
+      table: diagnosis
+      columns:
+      - diagnosispriority
+      - diagnosisoffset
+      note: diagnosisoffset (minutes from unit admit) lets us distinguish admission vs in-hospital onset; treat offset <=
+        0 as POA proxy.
+    curator: 'Tier 2: MIMIC lacks explicit POA flag. Critical for AKI-vs-CKD and HAI studies; document derivation per-source.'
+    confidence: medium
+  apache_ii_chronic_health_points:
+    tier: 1
+    category: severity_score_component
+    data_type: integer
+    unit: points
+    valid_range:
+    - 0
+    - 5
+    derivation: "APACHE II chronic health: 5 points if any of the following AND\nnonoperative/emergency surgical admit; 2\
+      \ points if elective surgical admit; 0 if neither.\n\nConditions (any one suffices):\n  1. CIRRHOSIS  \u2014 biopsy-proven\
+      \ OR ICD codes K70.3, K71.7, K74.x, K76.6\n  2. CONGESTIVE HEART FAILURE class IV NYHA  \u2014 ICD I50.84 (\"acute on\
+      \ chronic systolic CHF\") OR active inotrope dependency\n  3. CHRONIC RESPIRATORY DISEASE  \u2014 chronic restrictive/obstructive/vascular,\
+      \ severe enough to restrict exercise.\n        ICD codes J40-J47 (COPD chronic), J84 (interstitial), I27 (pulm htn)\
+      \ AND home O2 use.\n  4. DIALYSIS-DEPENDENT  \u2014 ICD Z99.2 OR active dialysis treatment for >=30 days pre-admit (proxy:\
+      \ outpatient dialysis flag in chart)\n  5. IMMUNOCOMPROMISED  \u2014 active chemo, leukemia/lymphoma, AIDS, chronic\
+      \ high-dose steroids (>=20 mg pred equiv >=14d)\n        ICD codes: B20 (HIV), C81-C96 (lymphoma/leukemia), Z51.11 (chemo\
+      \ session), D80-D84 (immunodeficiencies)\n\nICD code lists maintained in cde/apache2_chronic_health_codes.csv (build\
+      \ during Phase 2)."
+    inputs:
+    - icd_diagnoses_raw
+    - admit_type
+    - antibiotic_administered
+    note: POA-restricted interpretation when present; otherwise any-time-during-stay used. Document POA assumption in any
+      paper using APACHE II.
+    curator: Required for APACHE II computation. Code lists are well-established (Knaus 1985 + ICD-10 mappings).
+    confidence: high
+  elixhauser_flags:
+    tier: 1
+    category: comorbidity_derived
+    data_type: wide_binary_flags
+    derivation: "30 binary flags computed from icd_diagnoses_raw using AHRQ Elixhauser ICD-9-CM/ICD-10-CM definitions:\n \
+      \   chf, arrhythmia, valvular, pulm_circ, peripheral_vasc, hypertension, paralysis, neuro_other,\n    chronic_pulm,\
+      \ diabetes_uncomp, diabetes_comp, hypothyroidism, renal_failure, liver_disease,\n    pud, hiv, lymphoma, mets, solid_tumor,\
+      \ rheumatoid, coagulopathy, obesity, weight_loss,\n    fluid_electrolyte, blood_loss_anemia, deficiency_anemia, alcohol,\
+      \ drugs, psychoses, depression.\n\nReference codeset: AHRQ Elixhauser Comorbidity Software Refined for ICD-10-CM v2024."
+    inputs:
+    - icd_diagnoses_raw
+    note: Use AHRQ python implementation or build directly from ICD code lists. Maintain codeset in cde/elixhauser_icd_map.csv.
+    curator: Modern ICU outcome studies preferred index. 30 separate flags allow study-specific selection.
+    confidence: high
+  elixhauser_vanwalraven_score:
+    tier: 1
+    category: comorbidity_derived
+    data_type: integer
+    unit: points
+    valid_range:
+    - -10
+    - 50
+    derivation: "vanWalraven 2009 weighted summary of Elixhauser flags:\n    Sum the following weights for each flag = 1:\n\
+      \        chf=7, arrhythmia=5, valvular=-1, pulm_circ=4, peripheral_vasc=2, hypertension=0,\n        paralysis=7, neuro_other=6,\
+      \ chronic_pulm=3, diabetes_uncomp=0, diabetes_comp=0,\n        hypothyroidism=0, renal_failure=5, liver_disease=11,\
+      \ pud=0, hiv=0, lymphoma=9,\n        mets=14, solid_tumor=8, rheumatoid=0, coagulopathy=11, obesity=-4, weight_loss=9,\n\
+      \        fluid_electrolyte=11, blood_loss_anemia=-3, deficiency_anemia=-2, alcohol=0,\n        drugs=-7, psychoses=0,\
+      \ depression=-3.\n    Negative weights are protective."
+    inputs:
+    - elixhauser_flags
+    note: Higher = worse. Validated against in-hospital mortality across multiple cohorts.
+    curator: Modern standard for ICU comorbidity adjustment
+    confidence: high
+  charlson_score:
+    tier: 1
+    category: comorbidity_derived
+    data_type: integer
+    unit: points
+    valid_range:
+    - 0
+    - 30
+    derivation: "Charlson 1987 weighted comorbidity index, computed from icd_diagnoses_raw.\nConditions and weights:\n  1pt:\
+      \ MI, CHF, peripheral vascular, cerebrovascular, dementia, chronic pulmonary, connective tissue, peptic ulcer, mild\
+      \ liver disease, diabetes uncomplicated\n  2pt: hemiplegia, moderate-severe renal disease, diabetes with end-organ damage,\
+      \ any tumor (incl leukemia/lymphoma), moderate-severe liver disease\n  3pt: AIDS\n  6pt: metastatic solid tumor\n\n\
+      Use Quan et al. 2005 ICD-10 mapping (most validated translation)."
+    inputs:
+    - icd_diagnoses_raw
+    note: Quan-Charlson is the canonical ICD-10 implementation. Older "Romano-Charlson" or "Deyo-Charlson" exist; document
+      choice.
+    curator: Legacy comparability. Most-cited comorbidity index in critical care literature.
+    confidence: high
+  sofa_respiratory:
+    tier: 1
+    category: severity_score_component
+    data_type: time_series_integer
+    unit: points
+    valid_range:
+    - 0
+    - 4
+    derivation: "Computed at each SOFA assessment time (typically every 24h, worst value in window):\n        IF pf_ratio\
+      \ is NULL: sofa_respiratory = 0 (or NULL if strict)\n        ELSE:\n            pf_ratio >= 400          : 0\n     \
+      \       pf_ratio 300-399         : 1\n            pf_ratio 200-299         : 2\n            pf_ratio 100-199 AND mech_vent_active\
+      \ : 3\n            pf_ratio 100-199 AND NOT mech_vent_active : 2 (penalize 2 not 3)\n            pf_ratio < 100 AND\
+      \ mech_vent_active  : 4\n            pf_ratio < 100 AND NOT mech_vent_active : 3"
+    inputs:
+    - pf_ratio
+    - mech_vent_active
+    curator: Standard Singer 2016 implementation. mech_vent_active gates 3/4 points.
+    confidence: high
+  sofa_coagulation:
+    tier: 1
+    category: severity_score_component
+    data_type: time_series_integer
+    unit: points
+    valid_range:
+    - 0
+    - 4
+    derivation: "Worst (lowest) platelet count in window:\n        platelets >= 150  : 0\n        platelets 100-149 : 1\n\
+      \        platelets 50-99   : 2\n        platelets 20-49   : 3\n        platelets < 20    : 4"
+    inputs:
+    - platelet_count
+    confidence: high
+    curator: Standard SOFA coag thresholds
+  sofa_hepatic:
+    tier: 1
+    category: severity_score_component
+    data_type: time_series_integer
+    unit: points
+    valid_range:
+    - 0
+    - 4
+    derivation: "Worst (highest) total bilirubin in window:\n        bilirubin < 1.2     : 0\n        bilirubin 1.2-1.9  \
+      \ : 1\n        bilirubin 2.0-5.9   : 2\n        bilirubin 6.0-11.9  : 3\n        bilirubin >= 12.0   : 4\n    (Units:\
+      \ mg/dL)"
+    inputs:
+    - bilirubin_total
+    confidence: high
+    curator: Standard SOFA hepatic thresholds
+  sofa_cardiovascular:
+    tier: 1
+    category: severity_score_component
+    data_type: time_series_integer
+    unit: points
+    valid_range:
+    - 0
+    - 4
+    derivation: "Hierarchy (highest applicable):\n        norepinephrine > 0.1 OR epinephrine > 0.1     : 4\n        norepinephrine\
+      \ <= 0.1 OR epinephrine <= 0.1 OR dopamine > 5 : 3\n        dopamine <= 5 OR ANY dobutamine                : 2\n   \
+      \     map_best < 70                                  : 1\n        otherwise                                      : 0\n\
+      \    (Vasopressor doses in mcg/kg/min)\n    Vasopressin and phenylephrine: convert to NEE; NEE > 0.1 -> 4, NEE > 0 and\
+      \ <=0.1 -> 3."
+    inputs:
+    - map_best
+    - norepinephrine
+    - epinephrine
+    - dopamine
+    - dobutamine
+    - norepinephrine_equivalent_dose
+    note: Sepsis-3 SOFA cardiovascular per Singer 2016. NEE used for non-norepi vasopressors.
+    curator: Critical for sepsis-3 onset detection (SOFA jump >=2)
+    confidence: high
+  sofa_neuro:
+    tier: 1
+    category: severity_score_component
+    data_type: time_series_integer
+    unit: points
+    valid_range:
+    - 0
+    - 4
+    derivation: "Worst (lowest) GCS total in window:\n        GCS 15      : 0\n        GCS 13-14   : 1\n        GCS 10-12\
+      \   : 2\n        GCS 6-9     : 3\n        GCS < 6     : 4\n    GCS verbal already imputed to 1 if intubated."
+    inputs:
+    - gcs_total
+    confidence: high
+    curator: Standard SOFA neuro thresholds
+  sofa_renal:
+    tier: 1
+    category: severity_score_component
+    data_type: time_series_integer
+    unit: points
+    valid_range:
+    - 0
+    - 4
+    derivation: "MAX of creatinine score and urine output score.\n    Creatinine score (worst/highest in window):\n      \
+      \  cr < 1.2      : 0\n        cr 1.2-1.9    : 1\n        cr 2.0-3.4    : 2\n        cr 3.5-4.9    : 3\n        cr >=\
+      \ 5.0     : 4\n    Urine output score (24h sum):\n        UO < 500 mL/24h : 3\n        UO < 200 mL/24h : 4"
+    inputs:
+    - creatinine
+    - urine_output
+    confidence: high
+    curator: Take max of two pathways per SOFA convention
+  sofa_total:
+    tier: 1
+    category: severity_score
+    data_type: time_series_integer
+    unit: points
+    valid_range:
+    - 0
+    - 24
+    derivation: sofa_respiratory + sofa_coagulation + sofa_hepatic + sofa_cardiovascular + sofa_neuro + sofa_renal
+    inputs:
+    - sofa_respiratory
+    - sofa_coagulation
+    - sofa_hepatic
+    - sofa_cardiovascular
+    - sofa_neuro
+    - sofa_renal
+    note: Compute every 24h from icu_admit_time using worst values in each 24h window. Also compute "sofa_baseline" as 0 (assume
+      no prior dysfunction) unless chronic comorbid history suggests otherwise.
+    curator: Sepsis-3 onset = increase in SOFA >=2 from baseline within infection window
+    confidence: high
+  qsofa:
+    tier: 1
+    category: severity_score
+    data_type: time_series_integer
+    unit: points
+    valid_range:
+    - 0
+    - 3
+    derivation: "Count of: (respiratory_rate >= 22) + (sbp <= 100) + (gcs_total < 15)\n    Score >=2 suggests increased mortality\
+      \ risk (Singer 2016 recommendation: >=2 prompts evaluation for sepsis)."
+    inputs:
+    - respiratory_rate
+    - sbp
+    - gcs_total
+    note: Computed at each SOFA evaluation timepoint
+    curator: Bedside screening tool. Originally for non-ICU; less specific in ICU but still used.
+    confidence: high
+  apache_ii_acute_physiology_score:
+    tier: 1
+    category: severity_score_component
+    data_type: integer
+    unit: points
+    valid_range:
+    - 0
+    - 60
+    derivation: "APS = sum of 12 variables, scored 0-4 each by deviation from normal range.\nUse WORST value in first 24h\
+      \ after icu_admit_time:\n    1.  Temperature (worst high or low)\n    2.  MAP (map_best worst high or low)\n    3. \
+      \ Heart rate (worst high or low)\n    4.  Respiratory rate (worst high or low)\n    5.  Oxygenation: P/F ratio substitution\
+      \ (Pollard 2018 convention):\n            P/F >= 400 : 0\n            P/F 300-399: 1\n            P/F 200-299: 2\n \
+      \           P/F 100-199: 3\n            P/F < 100  : 4\n        (When P/F unavailable but PaO2 present: PaO2 >70=0,\
+      \ 61-70=1, 55-60=3, <55=4)\n    6.  Arterial pH (worst from normal)\n    7.  Sodium (worst from normal)\n    8.  Potassium\
+      \ (worst from normal)\n    9.  Creatinine (doubled if AKI flag)\n    10. Hematocrit (worst from normal)\n    11. WBC\
+      \ (worst from normal)\n    12. GCS contribution: 15 - gcs_total (intubated already imputed verbal=1)"
+    inputs:
+    - temperature_c
+    - map_best
+    - heart_rate
+    - respiratory_rate
+    - pf_ratio
+    - pao2
+    - fio2_set
+    - ph_arterial
+    - sodium
+    - potassium
+    - creatinine
+    - hematocrit
+    - wbc
+    - gcs_total
+    - aki_kdigo_combined
+    note: P/F substitution chosen over A-a gradient (modern automated convention, Pollard 2018). Document this choice in any
+      APACHE II publication.
+    curator: 12-variable APS. First-24h worst value per variable.
+    confidence: high
+  apache_ii_age_points:
+    tier: 1
+    category: severity_score_component
+    data_type: integer
+    unit: points
+    valid_range:
+    - 0
+    - 6
+    derivation: "From age_years:\n        <= 44   : 0\n        45-54   : 2\n        55-64   : 3\n        65-74   : 5\n   \
+      \     >= 75   : 6\n    age_years already capped at 90."
+    inputs:
+    - age_years
+    confidence: high
+    curator: Standard APACHE II age thresholds
+  apache_ii_total:
+    tier: 1
+    category: severity_score
+    data_type: integer
+    unit: points
+    valid_range:
+    - 0
+    - 71
+    derivation: "APACHE II = apache_ii_acute_physiology_score\n                  + apache_ii_age_points\n                \
+      \  + apache_ii_chronic_health_points"
+    inputs:
+    - apache_ii_acute_physiology_score
+    - apache_ii_age_points
+    - apache_ii_chronic_health_points
+    note: Single score per ICU stay (first 24h). For longitudinal analyses, also report apache_ii_acute_physiology_score by
+      day.
+    curator: Standard ICU severity score. Original Knaus 1985 + modern Pollard 2018 P/F substitution.
+    confidence: high
+  aki_kdigo_creatinine_stage:
+    tier: 1
+    category: renal_derived
+    data_type: time_series_categorical
+    allowed_values:
+    - 0
+    - 1
+    - 2
+    - 3
+    derivation: "KDIGO 2012 creatinine criteria:\n        Stage 1: cr increase >= 0.3 mg/dL within 48h OR 1.5-1.9x baseline\
+      \ within 7d\n        Stage 2: 2.0-2.9x baseline\n        Stage 3: 3.0x baseline OR cr >= 4.0 mg/dL OR initiation of\
+      \ RRT\n        Stage 0: none of above\n    Baseline: lowest creatinine in past 7 days; if unavailable, lowest in current\
+      \ admission OR back-estimated using MDRD assuming GFR 75 mL/min/1.73m2."
+    inputs:
+    - creatinine
+    note: Companion to aki_kdigo_uo_stage from Batch 10
+    curator: Document baseline strategy at extraction; affects ~10% of stage assignments
+    confidence: high
+  aki_kdigo_combined:
+    tier: 1
+    category: renal_derived
+    data_type: time_series_categorical
+    allowed_values:
+    - 0
+    - 1
+    - 2
+    - 3
+    derivation: MAX(aki_kdigo_creatinine_stage, aki_kdigo_uo_stage)
+    inputs:
+    - aki_kdigo_creatinine_stage
+    - aki_kdigo_uo_stage
+    note: 'KDIGO standard: take worse of creatinine and UO criteria'
+    curator: Per-stay maximum stage = aki_max_stage (computed downstream)
+    confidence: high
+  sepsis3_suspected_infection:
+    tier: 1
+    category: sepsis_derived
+    data_type: time_series_event
+    derivation: "Suspected infection time = earliest of (any_culture_drawn, antibiotic_administered)\n    that occurs within\
+      \ +/-24h of the other.\n    If antibiotic precedes culture: must have culture within 24h after.\n    If culture precedes\
+      \ antibiotic: must have antibiotic within 72h after.\n    (Asymmetric window per Seymour 2016 sepsis-3 derivation paper.)"
+    inputs:
+    - any_culture_drawn
+    - antibiotic_administered
+    curator: Seymour 2016 implementation. Captures patients evaluated and treated for infection.
+    confidence: high
+  sepsis3_onset:
+    tier: 1
+    category: sepsis_derived
+    data_type: time_series_event
+    derivation: "Sepsis-3 onset time = sepsis3_suspected_infection time\n    AND increase in SOFA >= 2 points from baseline\
+      \ within +/-48h of suspected infection time.\n    Baseline SOFA: assume 0 unless chronic dysfunction history suggests\
+      \ otherwise."
+    inputs:
+    - sepsis3_suspected_infection
+    - sofa_total
+    note: One sepsis_onset per stay (first qualifying event). Also store sepsis_episode_count for stays with multiple distinct
+      episodes >72h apart.
+    curator: Singer 2016 / Seymour 2016 implementation
+    confidence: high
+  septic_shock_flag:
+    tier: 1
+    category: sepsis_derived
+    data_type: time_series_event
+    derivation: "True at timestamps where ALL of:\n        sepsis3_onset has occurred (i.e., t >= sepsis3_onset)\n       \
+      \ lactate > 2 mmol/L (most recent lactate within 6h)\n        on_vasopressors required to maintain map_best >= 65\n\
+      \    \"Required to maintain MAP\" approximated as: vasopressor active AND map_best documented while on vasopressor."
+    inputs:
+    - sepsis3_onset
+    - lactate
+    - on_vasopressors
+    - map_best
+    curator: Sepsis-3 / SSC 2021 septic shock definition
+    confidence: high

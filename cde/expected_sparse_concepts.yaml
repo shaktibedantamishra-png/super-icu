@@ -1,0 +1,21 @@
+expected_sparse:
+- procalcitonin
+- troponin
+- bnp
+- nt_probnp
+- d_dimer
+- cortisol
+- esr
+- hba1c
+- ferritin
+- ldh
+- lactate_dehydrogenase
+- il6
+- interleukin_6
+- ck
+- ckmb
+- creatine_kinase
+- fibrinogen
+- ammonia
+_note: Concepts clinically ordered only in selected patients. Low coverage for these
+  is expected, not a bug. Edit as needed.
