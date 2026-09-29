@@ -1,62 +1,78 @@
 # Super-ICU
 
-A harmonised multinational critical-care data framework integrating five public ICU databases — MIMIC-IV, NWICU, HiRID, eICU-CRD, and AmsterdamUMCdb — into a common clinical structure for reproducible ICU research.
+Reproducible harmonisation pipeline for five public adult ICU databases — **MIMIC-IV 3.1, eICU-CRD 2.0, HiRID 1.1.1, NWICU 0.1.0 and AmsterdamUMCdb 1.0.2** — built around a hand-curated 161-concept common data element (CDE) dictionary.
 
-## What this repository contains
+The repository contains code, mappings and a synthetic example dataset only. **No patient-level data are distributed.** Authorised users regenerate the harmonised store locally after completing each database's data-use agreement (PhysioNet for MIMIC-IV, eICU-CRD, HiRID and NWICU; Amsterdam UMC / ESICM for AmsterdamUMCdb).
 
-- **Concept dictionary** (`cde/concept_mappings_curated.yaml`) — hand-curated harmonised concepts with database-specific source mappings, units, and biological plausibility ranges
-- **Source-mapping references** — `cde/hirid_variable_reference.csv`, `cde/nwicu_what_itemid_inventory.csv`, `cde/ricu_concept_dict.json`
-- **File and concept inventories** — `cde/file_inventory.csv`, `cde/concept_rollup.csv`
-- **Extraction scripts** (`extraction/`) — Python code to produce harmonised concept parquets from source databases
-- **Derivation scripts** (`derivation/`) — implementations of SOFA, APACHE II, Sepsis-3, KDIGO AKI, norepinephrine-equivalent dose, PaO2/FiO2 and SpO2/FiO2 ratios, ventilator-free days (VFD28)
-- **Validation scripts** (`validation/`) — concept-completeness audit and plausibility checks
+> Mishra SB, Samal S, Panda S. *Super-ICU: a reproducible harmonization framework integrating five public intensive care databases.* (under review)
 
-## What this repository does NOT contain
+## Pipeline
 
-Patient-level data is not redistributed. Authorised users must complete data-use agreements for each source database — MIMIC-IV, eICU-CRD, HiRID, and NWICU via PhysioNet; AmsterdamUMCdb via the European Society of Intensive Care Medicine / Amsterdam UMC — download the raw data themselves, and regenerate harmonised concept parquets locally using the scripts in this repository.
+```
+raw source files ──► cohort ──► extract ──► derive ──► validate
+                     (Table 1)  (concepts)  (phenotypes) (Tables 1-4, S1-S3, plausibility, coverage)
+```
 
-## Cohort sizes (Super-ICU v1.0)
-
-| Database | Version | n stays |
+| Stage | Module | Output (`<output_dir>/<db>/…parquet`) |
 |---|---|---|
-| MIMIC-IV | 3.1 | 85,242 |
-| eICU-CRD | 2.0 | 157,444 |
-| HiRID | 1.1.1 | 33,905 |
-| NWICU | 0.1.0 | 22,446 |
-| AmsterdamUMCdb | 1.0.2 | 20,104 |
-| **Total** | | **319,141** |
+| Cohort | `superic/cohort.py` | `cohort` — one row per ICU stay, mortality endpoints |
+| Extraction | `superic/extract/` + `cde/mappings/<db>.yaml` | one file per concept, standard long format, hours from ICU admission |
+| Derivation | `superic/derive/` | hourly grid, hourly aggregates, PaO2/FiO2 & SpO2/FiO2, NEE, SOFA & qSOFA, Sepsis-3 Tier A/B, septic shock, modified KDIGO AKI, VFD28, APACHE II, Charlson |
+| Validation | `superic/validate/` | `<output_dir>/validation/*.csv`, figures, `manifest.json` |
 
-## Concept accounting
-
-506 unique raw concepts (569 source files) and 38 derived phenotypes (64 derived files) across the five databases. Full per-database breakdown in `cde/file_inventory.csv` and `cde/concept_rollup.csv`.
+Extraction is mapping-driven: every source table is scanned **once** for all concepts mapped to it, and the rows are split per concept with unit conversion. All files are ZSTD Parquet.
 
 ## Quick start
 
-1. Obtain access credentials for each source database from PhysioNet (MIMIC-IV, eICU-CRD, HiRID, NWICU) and from ESICM/AUMC (AmsterdamUMCdb).
-2. Download source data following each database's published instructions.
-3. Edit the hardcoded paths at the top of each extraction script to point to your local copies of the source data and your desired output location.
-4. Run extraction scripts per database to produce harmonised concept parquets.
-5. Run derivation scripts to produce phenotype outputs (SOFA, APACHE II, Sepsis-3, etc.).
-6. Run `validation/audit_concept_completeness_v3.py` to verify completeness against the locked cohort sizes above.
+```bash
+python -m pip install -e .                 # Python >= 3.10; duckdb, pandas, pyarrow, pyyaml
+cp config/paths.example.yaml config/paths.yaml   # set source folders and output_dir
 
-## Dependencies
+superic all --db mimic                     # cohort + extract + derive + validate for one database
+superic all                                # all five databases
+```
 
-- Python 3.10 or later
-- pandas, numpy, pyarrow, duckdb, pyyaml, scipy
+Individual stages: `superic cohort|extract|derive|validate [--db …] [--concept …] [--table …] [--step …] [--force]`. Extraction skips concept files that already exist unless `--force` is given; chunked derivations resume if interrupted.
 
-## Citation
+Try it without credentialed data:
 
-If you use Super-ICU in your research, please cite:
+```bash
+python synthetic/make_synthetic.py synthetic/mimic_demo   # MIMIC-IV-format synthetic data
+pytest -q                                                 # runs the full pipeline on it
+```
 
-> Mishra SB, Samal S, et al. Super-ICU: a harmonised multinational critical-care data framework integrating five public ICU databases. [Manuscript under review.]
+### Expected source layout
+
+| Database | `sources.<db>` points to | Files used |
+|---|---|---|
+| MIMIC-IV 3.1 | folder with `hosp/`, `icu/` | `*.csv.gz` as released |
+| eICU-CRD 2.0 | flat release folder | `patient, lab, vitalPeriodic, vitalAperiodic, nurseCharting, respiratoryCharting, infusionDrug, intakeOutput, medication, microLab, diagnosis` |
+| HiRID 1.1.1 | release folder | `reference_data/general_table.csv`, unpacked `raw_stage/observation_tables` and `raw_stage/pharma_records` parquet |
+| NWICU 0.1.0 | the `data/` folder with `nw_hosp/`, `nw_icu/` | `*.csv.gz` as released |
+| AmsterdamUMCdb 1.0.2 | folder with `admissions`, `numericitems`, `listitems`, `drugitems`, `processitems` | CSV as released; `numericitems.zip` uses Deflate64 — extract with `7z x` |
+
+Resources: DuckDB streams all large tables. MIMIC-IV runs in minutes on a laptop; AmsterdamUMCdb `numericitems.csv` (~80 GB) is the slowest step. On small machines set `duckdb.memory_limit`, `chunks` and `scan_batch` in the config.
+
+## Cohorts (Table 1)
+
+| Database | Selection | ICU stays | Primary endpoint |
+|---|---|---:|---|
+| MIMIC-IV | first ICU stay of each hospital admission | 85,242 | in-hospital |
+| eICU-CRD | `unitvisitnumber = 1`, age ≥ 18, `unitdischargeoffset > 0` | 157,444 | in-hospital |
+| HiRID | every admission in `general_table` | 33,905 | ICU |
+| NWICU | first ICU stay of each patient, anchor age 18–90 | 22,446 | in-hospital |
+| AmsterdamUMCdb | first admission of each patient, length of stay ≥ 1 h | 20,104 | ICU |
+
+These rules reproduce the published cohort sizes and mortality counts exactly. Mortality is never pooled across databases.
+
+## Documentation
+
+* [`docs/METHODS.md`](docs/METHODS.md) — every manuscript definition and the code that implements it
+* [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md) — rebuilt results against the published tables, and the defects in the earlier store that account for the differences
+* [`cde/concept_mappings_curated.yaml`](cde/concept_mappings_curated.yaml) — the 161-concept dictionary (units, plausibility ranges, MIMIC-IV/eICU-CRD mappings)
+* [`cde/mappings/`](cde/mappings) — database-specific extraction configurations (all five databases)
+* [`cde/dictionary_coverage.csv`](cde/dictionary_coverage.csv) — which dictionary concepts each database provides (mapped or derived)
 
 ## Licence
 
-MIT — see `LICENSE`.
-
-## Contact
-
-Shakti Bedanta Mishra (corresponding author), Samir Samal
-Institute of Medical Sciences and SUM Hospital,
-Siksha 'O' Anusandhan University, Bhubaneswar, India.
-shaktimishra84@gmail.com
+MIT — see `LICENSE`. Source databases remain under their own licences and data-use agreements.

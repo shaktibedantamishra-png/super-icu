@@ -1,0 +1,71 @@
+"""APACHE II (descriptive; reported in the supplement only).
+
+Acute physiology points use the worst value over the first 24 h (hour offsets 0-23) of the
+hourly aggregates, scored with Knaus et al. (1985) thresholds; age points are added. Chronic
+health points are not derived (0). Oxygenation: when FiO2 >= 0.5 the A-a gradient is
+approximated as FiO2 x 713 - PaCO2/0.8 - PaO2 with PaCO2 = 40 mmHg; otherwise PaO2 is scored.
+GCS points = 15 - lowest GCS (verbal scored 1 when intubated). The GCS-points rule of the
+originally released store could not be reproduced exactly, so outputs are descriptive.
+"""
+from ..cohort import load as cohort
+from ..db import write
+from .common import concept
+
+
+def _pts(expr, rules):
+    """rules: list of (condition-with-x, points), evaluated in order."""
+    return "CASE " + " ".join(f"WHEN {c.replace('x', expr)} THEN {p}" for c, p in rules) + " ELSE 0 END"
+
+
+TEMP = [("x >= 41", 4), ("x >= 39", 3), ("x >= 38.5", 1), ("x >= 36", 0), ("x >= 34", 1), ("x >= 32", 2),
+        ("x >= 30", 3), ("x < 30", 4)]
+MAP = [("x >= 160", 4), ("x >= 130", 3), ("x >= 110", 2), ("x >= 70", 0), ("x >= 50", 2), ("x < 50", 4)]
+HR = [("x >= 180", 4), ("x >= 140", 3), ("x >= 110", 2), ("x >= 70", 0), ("x >= 55", 2), ("x >= 40", 3), ("x < 40", 4)]
+RR = [("x >= 50", 4), ("x >= 35", 3), ("x >= 25", 1), ("x >= 12", 0), ("x >= 10", 1), ("x >= 6", 2), ("x < 6", 4)]
+PH = [("x >= 7.7", 4), ("x >= 7.6", 3), ("x >= 7.5", 1), ("x >= 7.33", 0), ("x >= 7.25", 2), ("x >= 7.15", 3), ("x < 7.15", 4)]
+NA = [("x >= 180", 4), ("x >= 160", 3), ("x >= 155", 2), ("x >= 150", 1), ("x >= 130", 0), ("x >= 120", 2),
+      ("x >= 111", 3), ("x < 111", 4)]
+K = [("x >= 7", 4), ("x >= 6", 3), ("x >= 5.5", 1), ("x >= 3.5", 0), ("x >= 3", 1), ("x >= 2.5", 2), ("x < 2.5", 4)]
+CR = [("x >= 3.5", 4), ("x >= 2", 3), ("x >= 1.5", 2), ("x >= 0.6", 0), ("x < 0.6", 2)]
+HCT = [("x >= 60", 4), ("x >= 50", 2), ("x >= 46", 1), ("x >= 30", 0), ("x >= 20", 2), ("x < 20", 4)]
+WBC = [("x >= 40", 4), ("x >= 20", 2), ("x >= 15", 1), ("x >= 3", 0), ("x >= 1", 2), ("x < 1", 4)]
+AGE = [("x >= 75", 6), ("x >= 65", 5), ("x >= 55", 3), ("x >= 45", 2), ("x < 45", 0)]
+
+
+def build(cfg, con, db):
+    hv, pf = concept(cfg, db, "hourly_values"), concept(cfg, db, "pf_ratio")
+    if not hv:
+        return 0
+    oxy = "0"
+    if pf:
+        oxy = f"""(SELECT stay_id, max(CASE WHEN fio2 >= 0.5 THEN
+                        CASE WHEN fio2 * 713 - 50 - pao2 >= 500 THEN 4 WHEN fio2 * 713 - 50 - pao2 >= 350 THEN 3
+                             WHEN fio2 * 713 - 50 - pao2 >= 200 THEN 2 ELSE 0 END
+                     ELSE CASE WHEN pao2 > 70 THEN 0 WHEN pao2 >= 61 THEN 1 WHEN pao2 >= 55 THEN 3 ELSE 4 END END) AS oxy_pts
+                   FROM {pf} WHERE t_hours >= 0 AND t_hours < 24 GROUP BY 1)"""
+    sql = f"""
+    WITH d AS (SELECT * FROM {hv} WHERE hour_offset BETWEEN 0 AND 23),
+    p AS (
+        SELECT stay_id,
+          max(greatest({_pts('temp_max', TEMP)}, {_pts('temp_min', TEMP)})) AS temp_pts,
+          max({_pts('map_min', MAP)}) AS map_pts,
+          max(greatest({_pts('hr_max', HR)}, {_pts('hr_min', HR)})) AS hr_pts,
+          max({_pts('rr_max', RR)}) AS rr_pts,
+          max(greatest({_pts('ph_min', PH)}, {_pts('ph_max', PH)})) AS ph_pts,
+          max(greatest({_pts('na_max', NA)}, {_pts('na_min', NA)})) AS na_pts,
+          max(greatest({_pts('k_max', K)}, {_pts('k_min', K)})) AS k_pts,
+          max({_pts('creat_max', CR)}) AS creat_pts,
+          max({_pts('hct_min', HCT)}) AS hct_pts,
+          max(greatest({_pts('wbc_max', WBC)}, {_pts('wbc_min', WBC)})) AS wbc_pts,
+          15 - min(gcs_eye_min + gcs_verbal_min + gcs_motor_min) AS gcs_pts
+        FROM d GROUP BY 1
+    )
+    SELECT p.*, coalesce(o.oxy_pts, 0) AS oxy_pts,
+           {_pts('c.age', AGE)} AS age_pts, 0 AS chronic_health_pts,
+           temp_pts + map_pts + hr_pts + rr_pts + ph_pts + na_pts + k_pts + creat_pts + hct_pts + wbc_pts
+             + coalesce(gcs_pts, 0) + coalesce(o.oxy_pts, 0) AS aps,
+           temp_pts + map_pts + hr_pts + rr_pts + ph_pts + na_pts + k_pts + creat_pts + hct_pts + wbc_pts
+             + coalesce(gcs_pts, 0) + coalesce(o.oxy_pts, 0) + {_pts('c.age', AGE)} AS apache_ii
+    FROM p JOIN {cohort(cfg, con, db)} c USING (stay_id)
+    LEFT JOIN {oxy if pf else '(SELECT NULL::BIGINT stay_id, 0 oxy_pts WHERE FALSE)'} o USING (stay_id)"""
+    return write(con, sql, cfg.parquet(db, "apache_ii"), f"{db}/apache_ii")

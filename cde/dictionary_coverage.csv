@@ -1,0 +1,162 @@
+concept,category,unit,valid_range,store_file,mimic,eicu,hirid,nwicu,amsterdam
+patient_id,identifier,,,cohort,D,D,D,D,D
+hospital_admit_id,identifier,,,cohort,D,D,D,D,D
+icu_stay_id,identifier,,,cohort,D,D,D,D,D
+hospital_admit_time,timestamp,,,cohort,D,D,D,D,D
+ed_arrival_time,timestamp,,,ed_arrival_time,-,-,-,-,-
+hospital_discharge_time,timestamp,,,cohort,D,D,D,D,D
+icu_admit_time,timestamp,,,cohort,D,D,D,D,D
+icu_discharge_time,timestamp,,,cohort,D,D,D,D,D
+death_time,timestamp,,,cohort,D,D,D,D,D
+hospital_los_days,outcome,days,,cohort,D,D,D,D,D
+icu_los_days,outcome,days,,cohort,D,D,D,D,D
+ed_los_hours,outcome,hours,,ed_los_hours,-,-,-,-,-
+sex,demographics,,,cohort,D,D,D,D,D
+age_years,demographics,years,"[18, 90]",cohort,D,D,D,D,D
+race_ethnicity,demographics,,,cohort,D,D,D,D,D
+race_ethnicity_raw_mimic,demographics,,,cohort,D,D,D,D,D
+admission_weight_kg,demographics,kg,"[25, 300]",admission_weight_kg,M,M,M,M,M
+daily_weight_kg,demographics,kg,"[25, 300]",daily_weight_kg,M,-,-,-,-
+discharge_weight_kg,demographics,kg,"[25, 300]",discharge_weight_kg,-,M,-,-,-
+height_cm,demographics,cm,"[120, 220]",height_cm,M,M,M,M,M
+predicted_body_weight_kg,demographics,kg,,predicted_body_weight_kg,-,-,-,-,-
+icu_unit_type,admission_metadata,,,cohort,D,D,D,D,D
+admit_source,admission_metadata,,,cohort,D,D,D,D,D
+admit_type,admission_metadata,,,cohort,D,D,D,D,D
+discharge_disposition,admission_metadata,,,cohort,D,D,D,D,D
+hospital_id,admission_metadata,,,cohort,D,D,D,D,D
+hospital_mortality,outcome,,,cohort,D,D,D,D,D
+icu_mortality,outcome,,,cohort,D,D,D,D,D
+heart_rate,vital_sign,bpm,"[20, 220]",heart_rate,M,M,M,M,M
+respiratory_rate,vital_sign,breaths_per_min,"[4, 60]",respiratory_rate,M,M,M,M,M
+temperature_c,vital_sign,degC,"[32, 43]",temperature_c,M,M,M,M,M
+spo2,vital_sign,percent,"[50, 100]",spo2,M,M,M,M,M
+map_invasive,vital_sign,mmHg,"[20, 200]",map_invasive,M,M,M,M,M
+map_noninvasive,vital_sign,mmHg,"[20, 200]",map_noninvasive,M,M,M,M,M
+map_best,vital_sign,mmHg,"[20, 200]",hourly_values,D,D,D,D,D
+map_best_source,vital_sign,,,map_best_source,-,-,-,-,-
+sbp,vital_sign,mmHg,"[40, 250]",hourly_values,D,D,D,D,D
+sbp_source,vital_sign,,,sbp_source,-,-,-,-,-
+dbp,vital_sign,mmHg,"[20, 200]",hourly_values,D,D,D,D,D
+dbp_source,vital_sign,,,dbp_source,-,-,-,-,-
+cvp,vital_sign,mmHg,"[-5, 30]",cvp,M,M,M,-,M
+etco2,vital_sign,mmHg,"[0, 80]",etco2,M,M,M,-,M
+lactate,lab,mmol_per_L,"[0.2, 30]",lactate,M,M,M,M,M
+ph_arterial,lab,pH_units,"[6.5, 7.8]",ph_arterial,M,M,M,M,M
+paco2,lab,mmHg,"[10, 150]",paco2,M,M,M,-,M
+pao2,lab,mmHg,"[20, 700]",pao2,M,M,M,-,M
+hco3_arterial,lab,mEq_per_L,"[5, 50]",hco3,M,M,M,-,M
+base_excess,lab,mEq_per_L,"[-25, 25]",base_excess,M,M,M,-,M
+hemoglobin,lab,g_per_dL,"[3, 22]",hemoglobin,M,M,M,M,M
+hematocrit,lab,percent,"[10, 70]",hematocrit,M,M,-,M,M
+platelet_count,lab,K_per_uL,"[5, 2000]",platelet_count,M,M,M,M,M
+wbc,lab,K_per_uL,"[0.1, 500]",wbc,M,M,M,M,M
+sodium,lab,mEq_per_L,"[110, 180]",sodium,M,M,M,M,M
+potassium,lab,mEq_per_L,"[1.5, 10]",potassium,M,M,M,M,M
+chloride,lab,mEq_per_L,"[70, 140]",chloride,M,M,M,M,M
+bicarbonate_serum,lab,mEq_per_L,"[5, 50]",bicarbonate_lab,M,M,M,M,M
+bun,lab,mg_per_dL,"[1, 250]",bun,M,M,M,M,M
+magnesium,lab,mg_per_dL,"[0.5, 10]",magnesium,M,M,M,M,M
+calcium_total,lab,mg_per_dL,"[4, 20]",calcium_total,M,M,M,M,M
+calcium_ionized,lab,mmol_per_L,"[0.5, 3]",calcium_ionized,M,M,M,M,M
+phosphate,lab,mg_per_dL,"[0.5, 15]",phosphate,M,M,M,M,M
+bilirubin_total,lab,mg_per_dL,"[0.1, 50]",bilirubin_total,M,M,M,M,M
+ast,lab,IU_per_L,"[5, 10000]",ast,M,M,M,M,M
+alt,lab,IU_per_L,"[5, 10000]",alt,M,M,M,M,M
+albumin,lab,g_per_dL,"[1, 6]",albumin,M,M,M,M,M
+inr,lab,ratio,"[0.5, 20]",inr,M,M,M,M,M
+ptt,lab,seconds,"[15, 250]",ptt,M,M,M,M,M
+fibrinogen,lab,mg_per_dL,"[50, 1500]",fibrinogen,M,M,M,M,M
+d_dimer,lab,ng_per_mL_FEU,"[0, 100000]",d_dimer,M,-,-,M,-
+glucose,lab,mg_per_dL,"[20, 1000]",glucose_lab,M,M,M,M,M
+glucose_source,lab,,,glucose_source,-,-,-,-,-
+troponin,lab,ng_per_mL,"[0, 50]",troponin,M,M,M,M,M
+c_reactive_protein,lab,mg_per_L,"[0.1, 500]",c_reactive_protein,M,M,-,M,M
+procalcitonin,lab,ng_per_mL,"[0, 500]",procalcitonin,M,M,M,-,-
+creatinine,lab,mg_per_dL,"[0.1, 30]",creatinine,M,M,M,M,M
+pf_ratio,oxygenation_derived,mmHg,"[30, 700]",pf_ratio,D,D,D,D,D
+sf_ratio,oxygenation_derived,ratio,"[50, 500]",sf_ratio,D,D,D,D,D
+oxygenation_index,oxygenation_derived,index,"[1, 100]",oxygenation_index,-,-,-,-,-
+anion_gap,lab_derived,mEq_per_L,"[-5, 50]",anion_gap,-,-,-,-,-
+corrected_calcium,lab_derived,mg_per_dL,"[4, 20]",corrected_calcium,-,-,-,-,-
+peep_set,ventilation,cmH2O,"[0, 30]",peep_set,M,M,M,M,M
+peep_total,ventilation,cmH2O,"[0, 35]",peep_total,M,-,M,-,M
+fio2_set,ventilation,fraction,"[0.21, 1.0]",fio2_set,M,M,M,M,M
+tidal_volume_set,ventilation,mL,"[100, 2000]",tidal_volume_set,M,M,M,-,M
+tidal_volume_observed,ventilation,mL,"[50, 2000]",tidal_volume_observed,M,M,M,M,M
+tidal_volume_spontaneous,ventilation,mL,"[50, 2000]",tidal_volume_spontaneous,M,-,-,-,-
+tidal_volume_per_kg_pbw,ventilation_derived,mL_per_kg,"[3, 20]",tidal_volume_per_kg_pbw,-,-,-,-,-
+plateau_pressure,ventilation,cmH2O,"[0, 60]",plateau_pressure,M,M,M,-,M
+peak_inspiratory_pressure,ventilation,cmH2O,"[0, 80]",peak_inspiratory_pressure,M,M,M,-,M
+mean_airway_pressure,ventilation,cmH2O,"[0, 50]",mean_airway_pressure,M,M,M,-,M
+minute_ventilation,ventilation,L_per_min,"[0, 30]",minute_ventilation,M,M,-,-,M
+respiratory_rate_set_vent,ventilation,breaths_per_min,"[0, 60]",respiratory_rate_set_vent,M,M,M,-,M
+respiratory_rate_spontaneous_vent,ventilation,breaths_per_min,"[0, 60]",respiratory_rate_spontaneous_vent,M,-,-,-,-
+inspiratory_time,ventilation,seconds,"[0.3, 5.0]",inspiratory_time,M,-,-,-,-
+ventilator_mode_raw,ventilation,,,ventilator_mode_raw,M,-,M,-,M
+ventilator_mode,ventilation,,,ventilator_mode,-,-,-,-,-
+mech_vent_active,ventilation,,,hourly_values,D,D,D,D,D
+mechanical_ventilation_episodes,ventilation,,,invasive_vent_episode,M,-,-,M,M
+driving_pressure,ventilation_derived,cmH2O,"[0, 50]",driving_pressure,-,-,-,-,-
+static_compliance,ventilation_derived,mL_per_cmH2O,"[5, 100]",static_compliance,-,-,-,-,-
+ards_berlin_pf,ventilation_derived,,,oxygenation_grade,D,D,D,D,D
+vent_free_days_28,outcome_derived,days,"[0, 28]",vfd28,D,D,D,D,D
+norepinephrine,vasopressor,mcg_per_kg_per_min,"[0, 5]",norepinephrine,M,M,M,M,M
+epinephrine,vasopressor,mcg_per_kg_per_min,"[0, 5]",epinephrine,M,M,M,M,M
+vasopressin,vasopressor,units_per_min,"[0, 0.1]",vasopressin,M,M,M,M,M
+dopamine,vasopressor,mcg_per_kg_per_min,"[0, 50]",dopamine,M,M,-,M,M
+phenylephrine,vasopressor,mcg_per_kg_per_min,"[0, 10]",phenylephrine,M,M,-,M,M
+dobutamine,inotrope,mcg_per_kg_per_min,"[0, 40]",dobutamine,M,M,M,M,M
+milrinone,inotrope,mcg_per_kg_per_min,"[0, 1]",milrinone,M,M,M,M,-
+angiotensin_ii,vasopressor,ng_per_kg_per_min,"[0, 80]",angiotensin_ii,M,-,-,-,-
+metaraminol,vasopressor,mcg_per_kg_per_min,"[0, 50]",metaraminol,-,-,-,-,-
+norepinephrine_equivalent_dose,vasopressor_derived,mcg_per_kg_per_min,"[0, 10]",hourly_nee,D,D,D,D,D
+on_vasopressors,vasopressor_derived,,,hourly_nee,D,D,D,D,D
+propofol,sedation,mcg_per_kg_per_min,"[0, 200]",propofol,M,M,M,-,M
+dexmedetomidine,sedation,mcg_per_kg_per_hr,"[0, 1.5]",dexmedetomidine,M,M,M,-,-
+midazolam,sedation,mg_per_hr,"[0, 30]",midazolam,M,M,M,-,M
+fentanyl,analgesia,mcg_per_hr,"[0, 500]",fentanyl,M,M,M,-,M
+cisatracurium,paralytic,mcg_per_kg_per_min,"[0, 5]",cisatracurium,M,-,-,-,-
+on_sedation,sedation,,,on_sedation,-,-,-,-,-
+gcs_eye,neuro_score,score,"[1, 4]",gcs_eye,M,M,M,-,M
+gcs_verbal,neuro_score,score,"[1, 5]",gcs_verbal,M,M,M,-,M
+gcs_motor,neuro_score,score,"[1, 6]",gcs_motor,M,M,M,-,M
+gcs_total,neuro_score,score,"[3, 15]",hourly_values,D,D,D,D,D
+rass,sedation_score,score,"[-5, 4]",rass,M,-,M,-,M
+cam_icu,delirium_score,,,cam_icu,M,-,-,-,-
+urine_output,output,mL,"[0, 5000]",urine_output,M,M,M,-,M
+crystalloid_volume,fluid_input,mL,"[0, 50000]",crystalloid_volume,M,-,-,-,-
+colloid_volume,fluid_input,mL,"[0, 5000]",colloid_volume,M,-,-,-,-
+prbc_transfusion,blood_product,mL,"[0, 5000]",prbc_transfusion,M,-,-,-,-
+ffp_transfusion,blood_product,mL,"[0, 3000]",ffp_transfusion,M,-,-,-,-
+platelet_transfusion,blood_product,mL,"[0, 1000]",platelet_transfusion,M,-,-,-,-
+fluid_balance_24h,fluid_derived,mL,,fluid_balance_24h,-,-,-,-,-
+cumulative_fluid_balance,fluid_derived,mL,,cumulative_fluid_balance,-,-,-,-,-
+aki_kdigo_uo_stage,renal_derived,,,aki_kdigo_hourly,D,D,D,D,D
+blood_culture_drawn,microbiology,,,cultures,M,M,-,M,-
+blood_culture_positive,microbiology,,,blood_culture_positive,-,-,-,-,-
+any_culture_drawn,microbiology,,,cultures,M,M,-,M,-
+antibiotic_administered,antibiotic,,,abx,M,M,M,M,M
+antibiotic_atc_class_active,antibiotic,,,antibiotic_atc_class_active,-,-,-,-,-
+icd_diagnoses_raw,diagnosis,,,icd_diagnoses,M,M,-,M,-
+diagnoses_present_on_admission,diagnosis,,,diagnoses_present_on_admission,-,-,-,-,-
+apache_ii_chronic_health_points,severity_score_component,points,"[0, 5]",apache_ii,D,D,D,D,D
+elixhauser_flags,comorbidity_derived,,,elixhauser_flags,-,-,-,-,-
+elixhauser_vanwalraven_score,comorbidity_derived,points,"[-10, 50]",elixhauser_vanwalraven_score,-,-,-,-,-
+charlson_score,comorbidity_derived,points,"[0, 30]",comorbidities,D,D,D,D,D
+sofa_respiratory,severity_score_component,points,"[0, 4]",hourly_sofa,D,D,D,D,D
+sofa_coagulation,severity_score_component,points,"[0, 4]",hourly_sofa,D,D,D,D,D
+sofa_hepatic,severity_score_component,points,"[0, 4]",hourly_sofa,D,D,D,D,D
+sofa_cardiovascular,severity_score_component,points,"[0, 4]",hourly_sofa,D,D,D,D,D
+sofa_neuro,severity_score_component,points,"[0, 4]",hourly_sofa,D,D,D,D,D
+sofa_renal,severity_score_component,points,"[0, 4]",hourly_sofa,D,D,D,D,D
+sofa_total,severity_score,points,"[0, 24]",hourly_sofa,D,D,D,D,D
+qsofa,severity_score,points,"[0, 3]",hourly_qsofa,D,D,D,D,D
+apache_ii_acute_physiology_score,severity_score_component,points,"[0, 60]",apache_ii,D,D,D,D,D
+apache_ii_age_points,severity_score_component,points,"[0, 6]",apache_ii,D,D,D,D,D
+apache_ii_total,severity_score,points,"[0, 71]",apache_ii,D,D,D,D,D
+aki_kdigo_creatinine_stage,renal_derived,,,aki_kdigo_hourly,D,D,D,D,D
+aki_kdigo_combined,renal_derived,,,aki_kdigo,D,D,D,D,D
+sepsis3_suspected_infection,sepsis_derived,,,suspected_infection,D,-,-,-,-
+sepsis3_onset,sepsis_derived,,,sepsis3_tier_a,D,-,-,-,-
+septic_shock_flag,sepsis_derived,,,septic_shock,D,-,-,-,-

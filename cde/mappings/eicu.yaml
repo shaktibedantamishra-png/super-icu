@@ -1,0 +1,124 @@
+# eICU-CRD 2.0 source mappings. Vital signs follow vitalPeriodic/vitalAperiodic columns;
+# labs follow `labname`; nurseCharting ids are "celltypevallabel|celltypevalname";
+# respiratoryCharting ids are respchartvaluelabel; infusionDrug ids are lowercase drugname stems
+# (rate unit parsed from the drugname suffix, e.g. "Norepinephrine (mcg/min)").
+database: eicu
+concepts:
+  admission_weight_kg:   {table: patient, kind: point, ids: [admissionweight]}
+  discharge_weight_kg:   {table: patient, kind: point, ids: [dischargeweight]}
+  height_cm:             {table: patient, kind: point, ids: [admissionheight]}
+
+  heart_rate:            {table: vitalperiodic, ids: [heartrate]}
+  respiratory_rate:      {table: vitalperiodic, ids: [respiration]}
+  spo2:                  {table: vitalperiodic, ids: [sao2]}
+  temperature_c:         {table: vitalperiodic, ids: [temperature]}
+  temperature_c_nurse:   {table: nursecharting, ids: ["Temperature|Temperature (C)"]}
+  sbp_invasive:          {table: vitalperiodic, ids: [systemicsystolic]}
+  dbp_invasive:          {table: vitalperiodic, ids: [systemicdiastolic]}
+  map_invasive:          {table: vitalperiodic, ids: [systemicmean]}
+  cvp:                   {table: vitalperiodic, ids: [cvp]}
+  etco2:                 {table: vitalperiodic, ids: [etco2]}
+  sbp_noninvasive:       {table: vitalaperiodic, ids: [noninvasivesystolic]}
+  dbp_noninvasive:       {table: vitalaperiodic, ids: [noninvasivediastolic]}
+  map_noninvasive:       {table: vitalaperiodic, ids: [noninvasivemean]}
+  cardiac_output:        {table: vitalaperiodic, ids: [cardiacoutput]}
+  pcwp:                  {table: vitalaperiodic, ids: [paop]}
+
+  gcs_eye:               {table: nursecharting, ids: ["Glasgow coma score|Eyes"]}
+  gcs_verbal:            {table: nursecharting, ids: ["Glasgow coma score|Verbal"]}
+  gcs_motor:             {table: nursecharting, ids: ["Glasgow coma score|Motor"]}
+  gcs_total:             {table: nursecharting, ids: ["Glasgow coma score|GCS Total"]}
+  sedation_score:        {table: nursecharting, ids: ["Sedation Scale/Score/Goal|Sedation Score"]}
+  pain_score:            {table: nursecharting, ids: ["Pain Score/Goal|Pain Score"]}
+
+  fio2_set:              {table: respiratorycharting, ids: ["FiO2", "FIO2 (%)"], correction: "CASE WHEN value > 1 THEN value / 100 ELSE value END"}
+  peep_set:              {table: respiratorycharting, ids: ["PEEP", "PEEP/CPAP"]}
+  tidal_volume_set:      {table: respiratorycharting, ids: ["Tidal Volume (set)"]}
+  tidal_volume_observed: {table: respiratorycharting, ids: ["Exhaled TV (patient)", "Tidal Volume Observed (VT)"]}
+  plateau_pressure:      {table: respiratorycharting, ids: ["Plateau Pressure"]}
+  peak_inspiratory_pressure: {table: respiratorycharting, ids: ["Peak Insp. Pressure"]}
+  mean_airway_pressure:  {table: respiratorycharting, ids: ["Mean Airway Pressure"]}
+  minute_ventilation:    {table: respiratorycharting, ids: ["Exhaled MV"]}
+  respiratory_rate_set_vent: {table: respiratorycharting, ids: ["Vent Rate"]}
+  pressure_support_level: {table: respiratorycharting, ids: ["Pressure Support"]}
+
+  lactate:               {table: lab, window: hospital, ids: [lactate]}
+  ph_arterial:           {table: lab, window: hospital, ids: [pH]}
+  paco2:                 {table: lab, window: hospital, ids: [paCO2]}
+  pao2:                  {table: lab, window: hospital, ids: [paO2]}
+  hco3:                  {table: lab, window: hospital, ids: [HCO3]}
+  bicarbonate_lab:       {table: lab, window: hospital, ids: [bicarbonate]}
+  tco2:                  {table: lab, window: hospital, ids: [Total CO2]}
+  base_excess:           {table: lab, window: hospital, ids: [Base Excess]}
+  sao2:                  {table: lab, window: hospital, ids: [O2 Sat (%)]}
+  methemoglobin:         {table: lab, window: hospital, ids: [Methemoglobin]}
+  carboxyhemoglobin:     {table: lab, window: hospital, ids: [Carboxyhemoglobin]}
+  hemoglobin:            {table: lab, window: hospital, ids: [Hgb]}
+  hematocrit:            {table: lab, window: hospital, ids: [Hct]}
+  platelet_count:        {table: lab, window: hospital, ids: [platelets x 1000]}
+  wbc:                   {table: lab, window: hospital, ids: [WBC x 1000]}
+  rbc:                   {table: lab, window: hospital, ids: [RBC]}
+  mch:                   {table: lab, window: hospital, ids: [MCH]}
+  mchc:                  {table: lab, window: hospital, ids: [MCHC]}
+  mcv:                   {table: lab, window: hospital, ids: [MCV]}
+  rdw:                   {table: lab, window: hospital, ids: [RDW]}
+  neutrophils:           {table: lab, window: hospital, ids: [-polys]}
+  lymphocytes:           {table: lab, window: hospital, ids: [-lymphs]}
+  eosinophils:           {table: lab, window: hospital, ids: [-eos]}
+  basophils:             {table: lab, window: hospital, ids: [-basos]}
+  band_neutrophils:      {table: lab, window: hospital, ids: [-bands]}
+  sodium:                {table: lab, window: hospital, ids: [sodium]}
+  potassium:             {table: lab, window: hospital, ids: [potassium]}
+  chloride:              {table: lab, window: hospital, ids: [chloride]}
+  bun:                   {table: lab, window: hospital, ids: [BUN]}
+  creatinine:            {table: lab, window: hospital, ids: [creatinine]}
+  magnesium:             {table: lab, window: hospital, ids: [magnesium]}
+  calcium_total:         {table: lab, window: hospital, ids: [calcium]}
+  # mixed mg/dL and mmol/L in the source (plausibility flag); corrected when enabled
+  calcium_ionized:       {table: lab, window: hospital, ids: [ionized calcium], correction: "CASE WHEN value > 3 THEN value / 4.008 ELSE value END"}
+  phosphate:             {table: lab, window: hospital, ids: [phosphate]}
+  glucose_lab:           {table: lab, window: hospital, ids: [glucose, bedside glucose]}
+  bilirubin_total:       {table: lab, window: hospital, ids: [total bilirubin]}
+  bilirubin_direct:      {table: lab, window: hospital, ids: [direct bilirubin]}
+  ast:                   {table: lab, window: hospital, ids: [AST (SGOT)]}
+  alt:                   {table: lab, window: hospital, ids: [ALT (SGPT)]}
+  alkaline_phosphatase:  {table: lab, window: hospital, ids: [alkaline phos.]}
+  albumin:               {table: lab, window: hospital, ids: [albumin]}
+  inr:                   {table: lab, window: hospital, ids: [PT - INR]}
+  pt:                    {table: lab, window: hospital, ids: [PT]}
+  ptt:                   {table: lab, window: hospital, ids: [PTT]}
+  fibrinogen:            {table: lab, window: hospital, ids: [fibrinogen]}
+  troponin:              {table: lab, window: hospital, ids: [troponin - I, troponin - T]}
+  c_reactive_protein:    {table: lab, window: hospital, ids: [CRP]}
+  procalcitonin:         {table: lab, window: hospital, ids: [procalcitonin]}
+  creatine_kinase:       {table: lab, window: hospital, ids: [CPK]}
+  ckmb:                  {table: lab, window: hospital, ids: [CPK-MB]}
+  cortisol:              {table: lab, window: hospital, ids: [cortisol]}
+  triglycerides:         {table: lab, window: hospital, ids: [triglycerides]}
+  esr:                   {table: lab, window: hospital, ids: [ESR]}
+  ldh:                   {table: lab, window: hospital, ids: [LDH]}
+
+  urine_output:          {table: intakeoutput_urine, ids: [urine]}
+
+  norepinephrine:        {table: infusiondrug, kind: interval, ids: [norepinephrine]}
+  epinephrine:           {table: infusiondrug, kind: interval, ids: [epinephrine]}
+  vasopressin:           {table: infusiondrug, kind: interval, ids: [vasopressin]}
+  dopamine:              {table: infusiondrug, kind: interval, ids: [dopamine]}
+  phenylephrine:         {table: infusiondrug, kind: interval, ids: [phenylephrine]}
+  dobutamine:            {table: infusiondrug, kind: interval, ids: [dobutamine]}
+  milrinone:             {table: infusiondrug, kind: interval, ids: [milrinone]}
+  propofol:              {table: infusiondrug, kind: interval, ids: [propofol]}
+  dexmedetomidine:       {table: infusiondrug, kind: interval, ids: [dexmedetomidine]}
+  midazolam:             {table: infusiondrug, kind: interval, ids: [midazolam]}
+  fentanyl:              {table: infusiondrug, kind: interval, ids: [fentanyl]}
+  insulin_iv:            {table: infusiondrug, kind: interval, ids: [insulin]}
+  heparin_iv:            {table: infusiondrug, kind: interval, ids: [heparin]}
+  furosemide:            {table: infusiondrug, kind: interval, ids: [furosemide]}
+  amiodarone:            {table: infusiondrug, kind: interval, ids: [amiodarone]}
+  nitroglycerin:         {table: infusiondrug, kind: interval, ids: [nitroglycerin]}
+  nicardipine:           {table: infusiondrug, kind: interval, ids: [nicardipine]}
+  diltiazem:             {table: infusiondrug, kind: interval, ids: [diltiazem]}
+
+  cultures:              {table: microlab, kind: event, window: hospital, ids: [culture]}
+  abx:                   {table: medication_abx, kind: event, window: hospital, ids: [abx]}
+  icd_diagnoses:         {table: diagnosis, kind: static, ids: []}

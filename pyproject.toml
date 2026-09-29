@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "superic"
+version = "1.1.0"
+description = "Super-ICU: reproducible harmonisation of five public ICU databases"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["duckdb>=1.1", "pandas>=2.0", "pyarrow>=14", "pyyaml>=6"]
+
+[project.optional-dependencies]
+figures = ["matplotlib>=3.7"]
+test = ["pytest>=7"]
+
+[project.scripts]
+superic = "superic.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["superic*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

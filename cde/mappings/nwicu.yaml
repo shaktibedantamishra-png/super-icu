@@ -1,0 +1,86 @@
+# NWICU 0.1.0 source mappings (MIMIC-IV-like schema; NWICU-specific itemids).
+# The public release has no GCS, arterial blood gas partial pressures, continuous ventilator
+# mechanics, urine output, infusion (inputevents) or microbiology records.
+database: nwicu
+concepts:
+  admission_weight_kg:   {table: chartevents, ids: [326531], convert: "value * 0.0283495"}   # ounces
+  height_cm:             {table: chartevents, ids: [326707], convert: "value * 2.54"}        # inches
+  heart_rate:            {table: chartevents, ids: [320045]}
+  respiratory_rate:      {table: chartevents, ids: [320210]}
+  temperature_c:         {table: chartevents, ids: [323761], convert: "round((value - 32) * 5 / 9, 2)"}
+  spo2:                  {table: chartevents, ids: [320277]}
+  sbp_invasive:          {table: chartevents, ids: [320050]}
+  dbp_invasive:          {table: chartevents, ids: [320051]}
+  sbp_noninvasive:       {table: chartevents, ids: [320179]}
+  dbp_noninvasive:       {table: chartevents, ids: [320180]}
+  # NWICU charts no MAP; MAP = (SBP + 2 x DBP) / 3 from paired readings (see extract/nwicu.py)
+  map_invasive:          {table: chart_map, ids: [invasive]}
+  map_noninvasive:       {table: chart_map, ids: [noninvasive]}
+
+  fio2_set:              {table: labevents, window: hospital, ids: [100029], correction: "CASE WHEN value > 1 THEN value / 100 ELSE value END"}
+  peep_set:              {table: labevents, window: hospital, ids: [100060]}
+  tidal_volume_observed: {table: labevents, window: hospital, ids: [100077]}
+  invasive_vent_episode: {table: procedureevents, kind: interval, ids: [787541]}
+  noninvasive_vent_episode: {table: procedureevents, kind: interval, ids: [792843]}
+  crrt_event:            {table: procedureevents, kind: interval, ids: [740477]}
+  hemodialysis_event:    {table: procedureevents, kind: interval, ids: [704890]}
+  ecmo_event:            {table: procedureevents, kind: interval, ids: [736876]}
+
+  glucose_lab:           {table: labevents, window: hospital, ids: [100001]}
+  creatinine:            {table: labevents, window: hospital, ids: [100002]}
+  calcium_total:         {table: labevents, window: hospital, ids: [100003]}
+  bun:                   {table: labevents, window: hospital, ids: [100004]}
+  mch:                   {table: labevents, window: hospital, ids: [100005]}
+  hematocrit:            {table: labevents, window: hospital, ids: [100006]}
+  hemoglobin:            {table: labevents, window: hospital, ids: [100007]}
+  rdw:                   {table: labevents, window: hospital, ids: [100008]}
+  magnesium:             {table: labevents, window: hospital, ids: [100009]}
+  sodium:                {table: labevents, window: hospital, ids: [100010, 100050]}
+  potassium:             {table: labevents, window: hospital, ids: [100011, 100047]}
+  chloride:              {table: labevents, window: hospital, ids: [100012]}
+  bicarbonate_lab:       {table: labevents, window: hospital, ids: [100013]}
+  platelet_count:        {table: labevents, window: hospital, ids: [100014]}
+  phosphate:             {table: labevents, window: hospital, ids: [100015]}
+  wbc:                   {table: labevents, window: hospital, ids: [100016]}
+  mcv:                   {table: labevents, window: hospital, ids: [100017]}
+  mchc:                  {table: labevents, window: hospital, ids: [100018]}
+  rbc:                   {table: labevents, window: hospital, ids: [100019]}
+  bilirubin_total:       {table: labevents, window: hospital, ids: [100020]}
+  bilirubin_direct:      {table: labevents, window: hospital, ids: [100049]}
+  albumin:               {table: labevents, window: hospital, ids: [100021]}
+  inr:                   {table: labevents, window: hospital, ids: [100030]}
+  pt:                    {table: labevents, window: hospital, ids: [100034]}
+  ptt:                   {table: labevents, window: hospital, ids: [100046]}
+  lactate:               {table: labevents, window: hospital, ids: [100031]}
+  ast:                   {table: labevents, window: hospital, ids: [100032]}
+  alt:                   {table: labevents, window: hospital, ids: [100042]}
+  alkaline_phosphatase:  {table: labevents, window: hospital, ids: [100033]}
+  calcium_ionized:       {table: labevents, window: hospital, ids: [100044]}
+  fibrinogen:            {table: labevents, window: hospital, ids: [100048]}
+  c_reactive_protein:    {table: labevents, window: hospital, ids: [100053], convert: "CASE WHEN unit_raw = 'mg/dL' THEN value * 10 ELSE value END"}
+  ldh:                   {table: labevents, window: hospital, ids: [100055]}
+  triglycerides:         {table: labevents, window: hospital, ids: [100056]}
+  troponin:              {table: labevents, window: hospital, ids: [100057]}
+  d_dimer:               {table: labevents, window: hospital, ids: [100075]}
+  hba1c:                 {table: labevents, window: hospital, ids: [100079]}
+  creatine_kinase:       {table: labevents, window: hospital, ids: [100085]}
+  ckmb:                  {table: labevents, window: hospital, ids: [100099]}
+  cortisol:              {table: labevents, window: hospital, ids: [100128]}
+  nt_probnp:             {table: labevents, window: hospital, ids: [100071]}
+  ph_arterial:           {table: labevents, window: hospital, ids: [100339]}
+  sao2:                  {table: labevents, window: hospital, ids: [100109]}
+  methemoglobin:         {table: labevents, window: hospital, ids: [100145]}
+  carboxyhemoglobin:     {table: labevents, window: hospital, ids: [100150]}
+
+  # vasoactive orders (prescriptions; dose_val_rx is the ordered rate)
+  norepinephrine:        {table: prescriptions_vaso, kind: interval, ids: [norepinephrine]}
+  epinephrine:           {table: prescriptions_vaso, kind: interval, ids: [epinephrine]}
+  phenylephrine:         {table: prescriptions_vaso, kind: interval, ids: [phenylephrine]}
+  vasopressin:           {table: prescriptions_vaso, kind: interval, ids: [vasopressin]}
+  dopamine:              {table: prescriptions_vaso, kind: interval, ids: [dopamine]}
+  dobutamine:            {table: prescriptions_vaso, kind: interval, ids: [dobutamine]}
+  milrinone:             {table: prescriptions_vaso, kind: interval, ids: [milrinone]}
+
+  cultures:              {table: microbiologyevents, kind: event, window: hospital, ids: []}
+  abx:                   {table: prescriptions_abx, kind: event, window: hospital, ids: []}
+  icd_diagnoses:         {table: diagnoses_icd, kind: static, ids: []}

@@ -1,0 +1,44 @@
+# Super-ICU configuration. Copy to config/paths.yaml and edit.
+# Source folders are read-only; everything is written under `output_dir`.
+
+sources:
+  mimic:     /path/to/mimic-iv-3.1                         # contains hosp/ and icu/
+  eicu:      /path/to/eicu-collaborative-research-database-2.0
+  hirid:     /path/to/hirid-a-high-time-resolution-icu-dataset-1.1.1
+  nwicu:     /path/to/northwestern-icu-nwicu-database-0.1.0/data   # contains nw_hosp/ and nw_icu/
+  amsterdam: /path/to/AmsterdamUMCdb-v1.0.2               # admissions.csv|.tab, numericitems.csv, ...
+
+output_dir: ./superic_output        # parquet store: <output_dir>/<db>/<concept>.parquet
+
+duckdb:
+  memory_limit: 4GB
+  threads: 4
+  temp_directory: ./superic_output/_duckdb_tmp
+
+# Hourly stay grid. The published evaluation used 336 h (14 days) for
+# MIMIC-IV, eICU-CRD, HiRID and NWICU and 673 h for AmsterdamUMCdb; set to
+# 672 everywhere for a uniform 28-day grid.
+grid_max_hours:
+  mimic: 336
+  eicu: 336
+  hirid: 336
+  nwicu: 336
+  amsterdam: 673
+
+# Apply the unit/source-variable corrections identified by the plausibility
+# screen (FiO2 % -> fraction, ionized Ca mg/dL -> mmol/L, fibrinogen g/L ->
+# mg/dL, HiRID respiratory-rate variable 5685 removed). The store evaluated in
+# the manuscript was built without them (`false` reproduces its 9/248 flags);
+# derived phenotypes are unaffected except HiRID qSOFA.
+apply_unit_corrections: true
+
+# Max concepts per source-table scan (0 = one scan per table). Set e.g. 20 on
+# machines with little free disk; HiRID raw-stage scans are ~4 GB otherwise.
+scan_batch: 0
+
+# Hourly norepinephrine-equivalent sampling: `interval` credits every hour an infusion
+# overlaps; `event` evaluates total NEE only at infusion start/stop change points.
+nee_sampling: interval
+
+# Stay chunks for memory-heavy derivations (raise on machines with little RAM).
+# chunks: {mimic: 4, eicu: 8, hirid: 4, nwicu: 1, amsterdam: 2}

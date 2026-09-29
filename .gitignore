@@ -252,3 +252,9 @@ Thumbs.db
 credentials*
 *.pem
 *.token
+
+# Super-ICU
+config/paths.yaml
+superic_output/
+synthetic/mimic_demo/
+*.parquet

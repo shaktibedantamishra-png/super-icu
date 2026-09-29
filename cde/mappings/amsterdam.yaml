@@ -1,0 +1,97 @@
+# AmsterdamUMCdb 1.0.2 source mappings (Dutch source labels translated in cde/amsterdam_itemid_map.py).
+# numericitems conversions are keyed on the source unit so mixed-unit items are handled per row.
+database: amsterdam
+concepts:
+  admission_weight_kg:   {table: admission_static, ids: [weight]}    # weight-bin midpoint (flagged imputed)
+  height_cm:             {table: admission_static, ids: [height]}
+
+  heart_rate:            {table: numericitems, ids: [6640]}
+  spo2:                  {table: numericitems, ids: [6709, 8903]}
+  sao2:                  {table: numericitems, ids: [12311], convert: "CASE WHEN value <= 1 THEN value * 100 ELSE value END"}
+  map_invasive:          {table: numericitems, ids: [6642]}
+  sbp_invasive:          {table: numericitems, ids: [6641]}
+  dbp_invasive:          {table: numericitems, ids: [6643]}
+  map_noninvasive:       {table: numericitems, ids: [6679]}
+  sbp_noninvasive:       {table: numericitems, ids: [6678]}
+  dbp_noninvasive:       {table: numericitems, ids: [6680]}
+  respiratory_rate:      {table: numericitems, ids: [8874]}
+  temperature_c:         {table: numericitems, ids: [8658, 13952, 16110]}
+  cvp:                   {table: numericitems, ids: [6656]}
+  etco2:                 {table: numericitems, ids: [12805, 12356, 6707, 8884, 8885, 9658], convert: "CASE WHEN unit_raw = 'kPa' THEN value * 7.50062 ELSE value END"}
+
+  fio2_set:              {table: numericitems, ids: [12282], correction: "CASE WHEN value > 1 THEN value / 100 ELSE value END"}
+  fio2_observed:         {table: numericitems, ids: [12279], correction: "CASE WHEN value > 1 THEN value / 100 ELSE value END"}
+  peep_set:              {table: numericitems, ids: [12284]}
+  peep_total:            {table: numericitems, ids: [6694]}
+  plateau_pressure:      {table: numericitems, ids: [12305]}
+  peak_inspiratory_pressure: {table: numericitems, ids: [12281]}
+  mean_airway_pressure:  {table: numericitems, ids: [12278]}
+  tidal_volume_observed: {table: numericitems, ids: [12275]}
+  tidal_volume_set:      {table: numericitems, ids: [12277]}
+  minute_ventilation:    {table: numericitems, ids: [12273]}
+  respiratory_rate_set_vent: {table: numericitems, ids: [12266]}
+  invasive_vent_episode: {table: processitems, kind: interval, ids: [9328, 12634, 12635]}
+  noninvasive_vent_episode: {table: processitems, kind: interval, ids: [9671, 10740]}
+  crrt:                  {table: processitems, kind: interval, ids: [12465]}
+
+  # GCS subscores (listitems, value = valueid). Items 6732/6734/6735 list the best response
+  # first (valueid 1) and are inverted; 13077/13072/13066 already score by valueid.
+  # Verbal "Geintubeerd" (6735, valueid 8) is scored 1 (curation decision).
+  gcs_eye:               {table: listitems, ids: {6732: "5 - value", 13077: null}}
+  gcs_motor:             {table: listitems, ids: {6734: "7 - value", 13072: null}}
+  gcs_verbal:            {table: listitems, ids: {6735: "CASE WHEN value >= 6 THEN 1 ELSE 6 - value END", 13066: null}}
+  rass:                  {table: listitems, ids: [14444], convert: "TRY_CAST(regexp_extract(value_str, '^([+-]?[0-9])', 1) AS DOUBLE)"}
+  ventilator_mode_raw:   {table: listitems, ids: [12290]}
+
+  creatinine:            {table: numericitems, window: hospital, ids: [6836, 9941, 14216], convert: "CASE WHEN unit_raw ILIKE '%mol%' THEN value / 88.4 ELSE value END"}
+  bilirubin_total:       {table: numericitems, window: hospital, ids: [6813, 9945], convert: "CASE WHEN unit_raw ILIKE '%mol%' THEN value / 17.1 ELSE value END"}
+  platelet_count:        {table: numericitems, window: hospital, ids: [6797, 9964, 10409, 14252]}
+  wbc:                   {table: numericitems, window: hospital, ids: [6779, 9965]}
+  hemoglobin:            {table: numericitems, window: hospital, ids: [6778, 9553, 9960, 10286, 19703], convert: "CASE WHEN unit_raw = 'mmol/l' THEN value * 1.611 ELSE value END"}
+  hematocrit:            {table: numericitems, window: hospital, ids: [6777, 11423, 11545], convert: "CASE WHEN value <= 1 THEN value * 100 ELSE value END"}   # l/l -> %
+  lactate:               {table: numericitems, window: hospital, ids: [6837, 9580, 10053]}
+  ph_arterial:           {table: numericitems, window: hospital, ids: [6848, 12310]}
+  paco2:                 {table: numericitems, window: hospital, ids: [6846, 9990, 21213], convert: "CASE WHEN unit_raw = 'kPa' THEN value * 7.50062 ELSE value END"}
+  pao2:                  {table: numericitems, window: hospital, ids: [7433, 9996, 21214], convert: "CASE WHEN unit_raw = 'kPa' THEN value * 7.50062 ELSE value END"}
+  hco3:                  {table: numericitems, window: hospital, ids: [6810, 9992]}
+  bicarbonate_lab:       {table: numericitems, window: hospital, ids: [6810, 9992]}
+  base_excess:           {table: numericitems, window: hospital, ids: [6807, 9994]}
+  sodium:                {table: numericitems, window: hospital, ids: [6840, 9555, 9924, 10284]}
+  potassium:             {table: numericitems, window: hospital, ids: [6835, 9556, 9927, 10285]}
+  chloride:              {table: numericitems, window: hospital, ids: [9930]}
+  bun:                   {table: numericitems, window: hospital, ids: [6850, 9943], convert: "CASE WHEN unit_raw = 'mmol/l' THEN value * 2.8 ELSE value END"}
+  calcium_total:         {table: numericitems, window: hospital, ids: [6817, 9933], convert: "CASE WHEN unit_raw = 'mmol/l' THEN value * 4.008 ELSE value END"}
+  calcium_ionized:       {table: numericitems, window: hospital, ids: [6815, 8915, 9560, 9561, 10267]}
+  phosphate:             {table: numericitems, window: hospital, ids: [6828, 9935], convert: "CASE WHEN unit_raw = 'mmol/l' THEN value * 3.097 ELSE value END"}
+  magnesium:             {table: numericitems, window: hospital, ids: [6839, 9952], convert: "CASE WHEN unit_raw = 'mmol/l' THEN value * 2.431 ELSE value END"}
+  albumin:               {table: numericitems, window: hospital, ids: [6801, 9937], convert: "CASE WHEN unit_raw = 'g/l' THEN value / 10 ELSE value END"}
+  alt:                   {table: numericitems, window: hospital, ids: [6800, 11978]}
+  ast:                   {table: numericitems, window: hospital, ids: [6806, 11990]}
+  c_reactive_protein:    {table: numericitems, window: hospital, ids: [6825, 10079]}
+  glucose_lab:           {table: numericitems, window: hospital, ids: [6833, 9557, 9947], convert: "CASE WHEN unit_raw = 'mmol/l' THEN value * 18.016 ELSE value END"}
+  # fibrinogen is released in g/L; the published store kept g/L (plausibility flag)
+  fibrinogen:            {table: numericitems, window: hospital, ids: [6776, 9989, 10175], correction: "CASE WHEN value < 20 THEN value * 100 ELSE value END"}
+  ptt:                   {table: numericitems, window: hospital, ids: [17982, 11944]}
+  inr:                   {table: numericitems, window: hospital, ids: [11893]}
+  troponin:              {table: numericitems, window: hospital, ids: [10407]}
+  creatine_kinase:       {table: numericitems, window: hospital, ids: [6822, 11998]}
+  nt_probnp:             {table: numericitems, window: hospital, ids: [14249]}
+
+  urine_output:          {table: numericitems, ids: [8794, 8796, 8798, 8800, 8803]}
+
+  norepinephrine:        {table: drugitems, kind: interval, ids: [7229]}
+  epinephrine:           {table: drugitems, kind: interval, ids: [6818]}
+  dopamine:              {table: drugitems, kind: interval, ids: [7179]}
+  phenylephrine:         {table: drugitems, kind: interval, ids: [19929, 9126]}
+  vasopressin:           {table: drugitems, kind: interval, ids: [12467]}
+  dobutamine:            {table: drugitems, kind: interval, ids: [7178]}
+  propofol:              {table: drugitems, kind: interval, ids: [7480]}
+  midazolam:             {table: drugitems, kind: interval, ids: [7194]}
+  fentanyl:              {table: drugitems, kind: interval, ids: [7219]}
+  remifentanil:          {table: drugitems, kind: interval, ids: [12402]}
+  ketamine:              {table: drugitems, kind: interval, ids: [9018, 7479]}
+  clonidine:             {table: drugitems, kind: interval, ids: [6964]}
+  rocuronium:            {table: drugitems, kind: interval, ids: [6960]}
+  insulin_iv:            {table: drugitems, kind: interval, ids: [7624, 19129, 9014]}
+
+  abx:                   {table: drugitems_event, kind: event, window: hospital, ids: [2, 13, 19, 24, 28, 29, 57, 59, 82, 103, 240, 247, 333, 1133, 1199, 1300, 1371, 1795, 2284, 2834, 3237, 3741, 5576, 6834, 6847, 6871, 6919, 6948, 6953, 6958, 7044, 7064, 7185, 7187, 7208, 7227, 7235, 8064, 8394, 8942, 9029, 9030, 9052, 9070, 9117, 9128, 9133, 9142, 9151, 9152, 12262, 12389, 12398, 12956, 12997, 13057, 13094, 13102, 15591, 18860, 19137, 19773, 20563, 23166, 24241, 25776, 27617, 29321]}

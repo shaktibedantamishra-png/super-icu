@@ -1,0 +1,139 @@
+# MIMIC-IV 3.1 source mappings. Identifiers follow cde/concept_mappings_curated.yaml.
+# `ids` may be a list, or a map {id: conversion-SQL} when an id needs conversion.
+# Conversions are SQL in terms of `value` (numeric) and `unit_raw`.
+database: mimic
+concepts:
+  # --- demographics / anthropometrics -------------------------------------------------
+  admission_weight_kg:   {table: chartevents, ids: [226512]}
+  daily_weight_kg:       {table: chartevents, ids: [224639]}
+  height_cm:             {table: chartevents, ids: {226730: null, 226707: "value * 2.54"}}
+
+  # --- vital signs ---------------------------------------------------------------------
+  heart_rate:            {table: chartevents, ids: [220045]}
+  respiratory_rate:      {table: chartevents, ids: [220210, 224690]}
+  temperature_c:         {table: chartevents, ids: {223762: null, 223761: "round((value - 32) * 5 / 9, 2)"}}
+  spo2:                  {table: chartevents, ids: [220277]}
+  sao2:                  {table: chartevents, ids: [220227]}
+  map_invasive:          {table: chartevents, ids: [220052, 225312]}
+  map_noninvasive:       {table: chartevents, ids: [220181]}
+  sbp_invasive:          {table: chartevents, ids: [220050]}
+  sbp_noninvasive:       {table: chartevents, ids: [220179]}
+  dbp_invasive:          {table: chartevents, ids: [220051]}
+  dbp_noninvasive:       {table: chartevents, ids: [220180]}
+  cvp:                   {table: chartevents, ids: [220074]}
+  etco2:                 {table: chartevents, ids: [228640]}
+
+  # --- ventilation ---------------------------------------------------------------------
+  # FiO2 is charted in percent; the canonical unit is a fraction. The published store kept
+  # percent (plausibility flag); `correction` converts when apply_unit_corrections is on.
+  fio2_set:              {table: chartevents, ids: [223835], correction: "CASE WHEN value > 1 THEN value / 100 ELSE value END"}
+  peep_set:              {table: chartevents, ids: [220339]}
+  peep_total:            {table: chartevents, ids: [224700]}
+  tidal_volume_set:      {table: chartevents, ids: [224684]}
+  tidal_volume_observed: {table: chartevents, ids: [224685]}
+  tidal_volume_spontaneous: {table: chartevents, ids: [224686]}
+  plateau_pressure:      {table: chartevents, ids: [224696]}
+  peak_inspiratory_pressure: {table: chartevents, ids: [224695]}
+  mean_airway_pressure:  {table: chartevents, ids: [224697]}
+  minute_ventilation:    {table: chartevents, ids: [224687]}
+  respiratory_rate_set_vent: {table: chartevents, ids: [224688]}
+  respiratory_rate_spontaneous_vent: {table: chartevents, ids: [224689]}
+  inspiratory_time:      {table: chartevents, ids: [224738]}
+  ventilator_mode_raw:   {table: chartevents, ids: [223849, 229314]}
+  invasive_vent_episode: {table: procedureevents, kind: interval, ids: [225792]}
+  noninvasive_vent_episode: {table: procedureevents, kind: interval, ids: [225794]}
+
+  # --- neuro / sedation scores ---------------------------------------------------------
+  gcs_eye:               {table: chartevents, ids: [220739]}
+  # verbal "No Response-ETT" (valuenum 0/NULL) is scored 1 (curation decision)
+  gcs_verbal:            {table: chartevents, ids: [223900], convert: "CASE WHEN value_str ILIKE '%ETT%' OR value_str ILIKE '%trach%' THEN 1 ELSE value END"}
+  gcs_motor:             {table: chartevents, ids: [223901]}
+  rass:                  {table: chartevents, ids: [228096]}
+  cam_icu:               {table: chartevents, ids: [228332, 228334, 228335, 228337]}
+
+  # --- laboratory (hospital-level; whole hospital admission retained) -------------------
+  lactate:               {table: labevents, window: hospital, ids: [50813]}
+  ph_arterial:           {table: labevents, window: hospital, ids: [50820]}
+  paco2:                 {table: labevents, window: hospital, ids: [50818]}
+  pao2:                  {table: labevents, window: hospital, ids: [50821]}
+  hco3:                  {table: labevents, window: hospital, ids: [50882]}
+  bicarbonate_lab:       {table: labevents, window: hospital, ids: [50882]}
+  tco2:                  {table: labevents, window: hospital, ids: [50804]}
+  base_excess:           {table: labevents, window: hospital, ids: [50802]}
+  methemoglobin:         {table: labevents, window: hospital, ids: [50814]}
+  hemoglobin:            {table: labevents, window: hospital, ids: [51222]}
+  hematocrit:            {table: labevents, window: hospital, ids: [51221]}
+  platelet_count:        {table: labevents, window: hospital, ids: [51265]}
+  wbc:                   {table: labevents, window: hospital, ids: [51301]}
+  rbc:                   {table: labevents, window: hospital, ids: [51279]}
+  mch:                   {table: labevents, window: hospital, ids: [51248]}
+  mchc:                  {table: labevents, window: hospital, ids: [51249]}
+  mcv:                   {table: labevents, window: hospital, ids: [51250]}
+  rdw:                   {table: labevents, window: hospital, ids: [51277]}
+  neutrophils:           {table: labevents, window: hospital, ids: [52075]}
+  lymphocytes:           {table: labevents, window: hospital, ids: [51133]}
+  eosinophils:           {table: labevents, window: hospital, ids: [51200]}
+  basophils:             {table: labevents, window: hospital, ids: [51146]}
+  band_neutrophils:      {table: labevents, window: hospital, ids: [51144]}
+  sodium:                {table: labevents, window: hospital, ids: [50983]}
+  potassium:             {table: labevents, window: hospital, ids: [50971]}
+  chloride:              {table: labevents, window: hospital, ids: [50902]}
+  bun:                   {table: labevents, window: hospital, ids: [51006]}
+  creatinine:            {table: labevents, window: hospital, ids: [50912]}
+  magnesium:             {table: labevents, window: hospital, ids: [50960]}
+  calcium_total:         {table: labevents, window: hospital, ids: [50893]}
+  calcium_ionized:       {table: labevents, window: hospital, ids: [50808]}
+  phosphate:             {table: labevents, window: hospital, ids: [50970]}
+  glucose_lab:           {table: labevents, window: hospital, ids: [50931]}
+  bilirubin_total:       {table: labevents, window: hospital, ids: [50885]}
+  bilirubin_direct:      {table: labevents, window: hospital, ids: [50883]}
+  ast:                   {table: labevents, window: hospital, ids: [50878]}
+  alt:                   {table: labevents, window: hospital, ids: [50861]}
+  alkaline_phosphatase:  {table: labevents, window: hospital, ids: [50863]}
+  albumin:               {table: labevents, window: hospital, ids: [50862]}
+  inr:                   {table: labevents, window: hospital, ids: [51237]}
+  pt:                    {table: labevents, window: hospital, ids: [51274]}
+  ptt:                   {table: labevents, window: hospital, ids: [51275]}
+  fibrinogen:            {table: labevents, window: hospital, ids: [51214]}
+  d_dimer:               {table: labevents, window: hospital, ids: [51196]}
+  troponin:              {table: labevents, window: hospital, ids: [51003]}
+  c_reactive_protein:    {table: labevents, window: hospital, ids: [50889]}
+  procalcitonin:         {table: labevents, window: hospital, ids: [51125]}
+  creatine_kinase:       {table: labevents, window: hospital, ids: [50910]}
+  ckmb:                  {table: labevents, window: hospital, ids: [50911]}
+  cortisol:              {table: labevents, window: hospital, ids: [50909]}
+  triglycerides:         {table: labevents, window: hospital, ids: [51000]}
+  hba1c:                 {table: labevents, window: hospital, ids: [50852]}
+  esr:                   {table: labevents, window: hospital, ids: [51288]}
+
+  # --- output ---------------------------------------------------------------------------
+  urine_output:          {table: outputevents, ids: [226559, 226560, 226561, 226584, 226563, 226564, 226565, 226567, 226557, 226558, 227489]}
+
+  # --- infusions (rate in source units; see derive/nee.py for dose normalisation) -------
+  norepinephrine:        {table: inputevents, kind: interval, ids: [221906]}
+  epinephrine:           {table: inputevents, kind: interval, ids: [221289]}
+  vasopressin:           {table: inputevents, kind: interval, ids: [222315]}
+  dopamine:              {table: inputevents, kind: interval, ids: [221662]}
+  phenylephrine:         {table: inputevents, kind: interval, ids: [221749]}
+  dobutamine:            {table: inputevents, kind: interval, ids: [221653]}
+  milrinone:             {table: inputevents, kind: interval, ids: [221986]}
+  angiotensin_ii:        {table: inputevents, kind: interval, ids: [229764]}
+  propofol:              {table: inputevents, kind: interval, ids: [222168]}
+  dexmedetomidine:       {table: inputevents, kind: interval, ids: [229420, 225150]}
+  midazolam:             {table: inputevents, kind: interval, ids: [221668]}
+  fentanyl:              {table: inputevents, kind: interval, ids: [221744, 225942]}
+  cisatracurium:         {table: inputevents, kind: interval, ids: [222062]}
+  insulin_iv:            {table: inputevents, kind: interval, ids: [223258, 223262, 223260, 223259, 229299, 223257, 223261, 229619]}
+  crystalloid_volume:    {table: inputevents, kind: interval, ids: [225158, 225828, 225943, 220949, 225825]}
+  colloid_volume:        {table: inputevents, kind: interval, ids: [220864, 220862, 220863]}
+  prbc_transfusion:      {table: inputevents, kind: interval, ids: [225168]}
+  ffp_transfusion:       {table: inputevents, kind: interval, ids: [220970, 226367]}
+  platelet_transfusion:  {table: inputevents, kind: interval, ids: [225170]}
+
+  # --- infection ------------------------------------------------------------------------
+  cultures:              {table: microbiologyevents, kind: event, window: hospital, ids: []}
+  blood_culture:         {table: microbiologyevents, kind: event, window: hospital, ids: [], where: "value_str ILIKE '%BLOOD CULTURE%'"}
+  abx:                   {table: prescriptions_abx, kind: event, window: hospital, ids: []}
+
+  # --- diagnoses (long table) -----------------------------------------------------------
+  icd_diagnoses:         {table: diagnoses_icd, kind: static, ids: []}

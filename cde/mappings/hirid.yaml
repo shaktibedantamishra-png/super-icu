@@ -1,0 +1,103 @@
+# HiRID 1.1.1 source mappings (raw_stage variableids / pharmaids; SI units converted to CDE units).
+database: hirid
+concepts:
+  admission_weight_kg:   {table: observation, ids: [10000400]}
+  height_cm:             {table: observation, ids: [10000450]}
+
+  heart_rate:            {table: observation, ids: [200]}
+  # variable 5685 contributes implausible values (median ~89/min); removed by the unit corrections
+  respiratory_rate:      {table: observation, ids: [300, 310, 5685], correction: "CASE WHEN source_id = '5685' THEN NULL ELSE value END"}
+  temperature_c:         {table: observation, ids: [410, 400, 7100]}
+  spo2:                  {table: observation, ids: [4000, 8280]}
+  sbp_invasive:          {table: observation, ids: [100]}
+  dbp_invasive:          {table: observation, ids: [120]}
+  map_invasive:          {table: observation, ids: [110]}
+  sbp_noninvasive:       {table: observation, ids: [600]}
+  dbp_noninvasive:       {table: observation, ids: [620]}
+  map_noninvasive:       {table: observation, ids: [610]}
+  cvp:                   {table: observation, ids: [700, 15001441, 960]}
+  etco2:                 {table: observation, ids: [2200, 8290, 30010009]}
+
+  fio2_set:              {table: observation, ids: [2010], correction: "CASE WHEN value > 1 THEN value / 100 ELSE value END"}
+  peep_set:              {table: observation, ids: [2600]}
+  peep_total:            {table: observation, ids: [2610]}
+  tidal_volume_set:      {table: observation, ids: [2400]}
+  tidal_volume_observed: {table: observation, ids: [2410]}
+  plateau_pressure:      {table: observation, ids: [3200]}
+  peak_inspiratory_pressure: {table: observation, ids: [3110]}
+  mean_airway_pressure:  {table: observation, ids: [3000]}
+  respiratory_rate_set_vent: {table: observation, ids: [320]}
+  ventilator_mode_raw:   {table: observation, ids: [3845]}
+
+  gcs_eye:               {table: observation, ids: [10000300]}
+  gcs_verbal:            {table: observation, ids: [10000100]}
+  gcs_motor:             {table: observation, ids: [10000200]}
+  rass:                  {table: observation, ids: [15001565]}
+
+  lactate:               {table: observation, ids: [24000524, 24000732, 24000485]}
+  ph_arterial:           {table: observation, ids: [20000300]}
+  paco2:                 {table: observation, ids: [20001200]}
+  pao2:                  {table: observation, ids: [20000200]}
+  sao2:                  {table: observation, ids: [20000800]}
+  hco3:                  {table: observation, ids: [20004200]}
+  bicarbonate_lab:       {table: observation, ids: [20004200]}
+  base_excess:           {table: observation, ids: [20001300]}
+  methemoglobin:         {table: observation, ids: [24000549]}
+  carboxyhemoglobin:     {table: observation, ids: [24000526]}
+  hemoglobin:            {table: observation, ids: [24000548, 20000900, 24000836], convert: "value / 10"}      # g/L -> g/dL
+  platelet_count:        {table: observation, ids: [20000110]}
+  wbc:                   {table: observation, ids: [20000700]}
+  mch:                   {table: observation, ids: [24000160]}
+  mchc:                  {table: observation, ids: [24000170], convert: "value / 10"}
+  mcv:                   {table: observation, ids: [24000150]}
+  neutrophils:           {table: observation, ids: [24000550]}
+  band_neutrophils:      {table: observation, ids: [24000557]}
+  lymphocytes_abs:       {table: observation, ids: [24000480]}
+  sodium:                {table: observation, ids: [20000400, 24000835, 24000866]}
+  potassium:             {table: observation, ids: [20000500, 24000833, 24000867]}
+  chloride:              {table: observation, ids: [24000521, 24000439]}
+  bun:                   {table: observation, ids: [20004100], convert: "value * 2.8"}          # urea mmol/L -> BUN mg/dL
+  creatinine:            {table: observation, ids: [20000600], convert: "value / 88.4"}         # umol/L -> mg/dL
+  magnesium:             {table: observation, ids: [24000230], convert: "value * 2.431"}
+  calcium_total:         {table: observation, ids: [20005100], convert: "value * 4.008"}
+  # published store held ionized Ca in mg/dL (plausibility flag); corrected back to mmol/L
+  calcium_ionized:       {table: observation, ids: [24000522], convert: "value * 4.008", correction: "value / 4.008"}
+  phosphate:             {table: observation, ids: [20002500], convert: "value * 3.097"}
+  glucose_lab:           {table: observation, ids: [24000585, 20005110, 24000523], convert: "value * 18.016"}
+  bilirubin_total:       {table: observation, ids: [20004300], convert: "value / 17.1"}         # umol/L -> mg/dL
+  bilirubin_direct:      {table: observation, ids: [24000560], convert: "value / 17.1"}
+  ast:                   {table: observation, ids: [24000330]}
+  alt:                   {table: observation, ids: [20002600]}
+  alkaline_phosphatase:  {table: observation, ids: [20002700]}
+  albumin:               {table: observation, ids: [24000605], convert: "value / 10"}          # g/L -> g/dL
+  inr:                   {table: observation, ids: [24000567]}
+  pt:                    {table: observation, ids: [24000666]}
+  ptt:                   {table: observation, ids: [20004410]}
+  fibrinogen:            {table: observation, ids: [24000536], convert: "value * 100"}         # g/L -> mg/dL
+  troponin:              {table: observation, ids: [24000538, 24000806], convert: "value / 1000"}  # ng/L -> ng/mL
+  creatine_kinase:       {table: observation, ids: [24000210]}
+  ckmb:                  {table: observation, ids: [24000220]}
+  procalcitonin:         {table: observation, ids: [24000570]}
+  cortisol:              {table: observation, ids: [24000665], convert: "value / 27.59"}       # nmol/L -> ug/dL
+  esr:                   {table: observation, ids: [24000668]}
+
+  urine_output:          {table: observation, ids: [10020000]}
+
+  # infusion rates in <dose unit>/min; dopamine and phenylephrine are not identifiable in HiRID
+  norepinephrine:        {table: pharma_rate, kind: interval, ids: [1000656, 1000657, 1000658]}
+  epinephrine:           {table: pharma_rate, kind: interval, ids: [71, 1000750, 1000649, 1000650, 1000655]}
+  vasopressin:           {table: pharma_rate, kind: interval, ids: [112, 113]}
+  dobutamine:            {table: pharma_rate, kind: interval, ids: [426]}
+  milrinone:             {table: pharma_rate, kind: interval, ids: [1000441]}
+  propofol:              {table: pharma_rate, kind: interval, ids: [1000491, 1001050, 1001053, 208]}
+  midazolam:             {table: pharma_rate, kind: interval, ids: [1001051, 252]}
+  dexmedetomidine:       {table: pharma_rate, kind: interval, ids: [1001049, 1000847]}
+  fentanyl:              {table: pharma_rate, kind: interval, ids: [1000741, 1000251]}
+  remifentanil:          {table: pharma_rate, kind: interval, ids: [1000705]}
+  ketamine:              {table: pharma_rate, kind: interval, ids: [1000857, 1001194]}
+  insulin_iv:            {table: pharma_rate, kind: interval, ids: [15]}
+  heparin_iv:            {table: pharma_rate, kind: interval, ids: [107]}
+  furosemide:            {table: pharma_rate, kind: interval, ids: [482]}
+
+  # all systemic antibiotic pharmaids in the HiRID pharma reference (71 items)
+  abx:                   {table: pharma_event, kind: event, window: hospital, ids: [1000233, 1000273, 1000601, 1000272, 1001095, 1001096, 1001097, 1001098, 1000274, 1000549, 1000812, 1000781, 1000284, 1000299, 1000671, 1000300, 1000825, 1000666, 1000302, 1000830, 163, 1000304, 1000838, 1000648, 1000305, 1000234, 1000315, 1000893, 176, 1000894, 1000317, 1000318, 1000829, 1000320, 1000321, 1000322, 1001170, 1001169, 1001168, 1000791, 1000352, 1000670, 1000363, 1000518, 1000407, 1000408, 1001084, 1001086, 1000424, 1000425, 1000437, 300, 181, 1000854, 1000855, 1001171, 1000483, 405, 1000837, 1001068, 1001173, 186, 1000797, 351, 1001193, 1001198, 1000507, 1000508, 1000519, 331, 189]}
