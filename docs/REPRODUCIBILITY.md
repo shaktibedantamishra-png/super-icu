@@ -68,11 +68,22 @@ Part of the Tier-A/B change follows from the SOFA fix (item 1).
 
 ## Fixes after review (v10)
 
-* Intubated verbal responses (AmsterdamUMCdb “Geïntubeerd”, 84,676 rows) were coded V1 in the first
-  rebuild; they are now not assessable, and neurological SOFA is NULL unless eye, verbal and motor
+* Intubated verbal responses (MIMIC-IV “No Response-ETT”, AmsterdamUMCdb “Geïntubeerd”, 84,676
+  Amsterdam rows) were coded V1 in the first rebuild. They are now stored with verbal = NaN, the text
+  kept and `gcs_intubated = TRUE`; hours with such a response and no assessable verbal score are
+  imputed GCS 15 (neurological SOFA 0) and flagged (`sofa_neuro_imputed`; per-database share of
+  stays in `table3_sofa_bands.csv`). Otherwise neurological SOFA is NULL unless eye, verbal and motor
   are all available (previously a missing component fell through to a score of 4).
 * Dobutamine now scores cardiovascular SOFA 2 at any dose in every database except NWICU, where the
   cardiovascular component is MAP-only; it adds nothing to NEE and is not a vasopressor for septic shock.
+
+## Limitations of the rebuilt store
+
+* **Intubation is identifiable only in MIMIC-IV and AmsterdamUMCdb.** eICU-CRD (nurseCharting GCS)
+  and HiRID (variable 10000100) release no endotracheal-tube label for the verbal response, so
+  intubated patients' charted verbal scores (typically 1) are used as recorded and GCS 15 is not
+  imputed. Neurological SOFA in ventilated patients is therefore not directly comparable between
+  MIMIC-IV/AmsterdamUMCdb and eICU-CRD/HiRID; NWICU has no GCS.
 
 ## Manuscript statements to update
 

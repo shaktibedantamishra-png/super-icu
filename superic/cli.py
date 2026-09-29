@@ -25,7 +25,9 @@ def main(argv=None):
     ap.add_argument("--concept", nargs="+", help="extract only these concepts")
     ap.add_argument("--table", nargs="+", help="extract only concepts mapped to these source tables")
     ap.add_argument("--step", nargs="+", help="derive only these steps")
-    ap.add_argument("--force", action="store_true", help="recompute outputs that already exist")
+    ap.add_argument("--force", action="store_true",
+                    help="re-extract every concept even if its file exists and is up to date "
+                         "(files built from an older mapping/config are rebuilt automatically)")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
 

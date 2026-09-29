@@ -32,7 +32,7 @@ superic all --db mimic                     # cohort + extract + derive + validat
 superic all                                # all five databases
 ```
 
-Individual stages: `superic cohort|extract|derive|validate [--db …] [--concept …] [--table …] [--step …] [--force]`. Extraction skips concept files that already exist unless `--force` is given; chunked derivations resume if interrupted.
+Individual stages: `superic cohort|extract|derive|validate [--db …] [--concept …] [--table …] [--step …] [--force]`. Extraction skips concept files that exist *and* were built from the current mapping; files from an older mapping or config are rebuilt automatically, and `--force` (e.g. `superic all --force`) rebuilds every concept. Derivations always recompute; chunked ones resume if interrupted.
 
 Try it without credentialed data:
 

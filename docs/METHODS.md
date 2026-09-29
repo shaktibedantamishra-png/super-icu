@@ -4,6 +4,8 @@ Each definition in the manuscript, the exact rule implemented, and where it live
 
 ## Time axis and store
 
+* Extraction records a fingerprint of each concept's mapping entry (plus the correction setting) in `<output_dir>/<db>/_extract_state.json`. Existing concept files are skipped only if their fingerprint is current; files built from an older mapping are rebuilt automatically, and `--force` rebuilds everything. The log states how many were skipped or rebuilt.
+
 * Every concept row carries `t_hours` = hours from ICU admission (MIMIC-IV, NWICU, HiRID: timestamp differences; eICU-CRD: minute offsets / 60; AmsterdamUMCdb: (ms − `admittedat`) / 3.6e6). Rows are kept from 48 h before admission (whole hospital admission for laboratory tables) to day 28 (`extract/engine.py`).
 * Raw source values are retained with `unit_raw` and `source_id`. Out-of-range values stay in the store; plausibility ranges are applied only when building hourly aggregates (`derive/common.py::RANGES`) and in the plausibility screen.
 * Unit corrections found by the plausibility screen are expressed per concept as `correction:` in `cde/mappings/<db>.yaml` and applied when `apply_unit_corrections: true` (default).
@@ -32,10 +34,10 @@ SOFA at hour h scores the **worst value of each input over the trailing 24-h win
 | Coagulation | platelets < 150/100/50/20 ×10³/µL: 1/2/3/4 |
 | Hepatic | bilirubin ≥ 1.2/2/6/12 mg/dL: 1/2/3/4 |
 | Cardiovascular | MAP < 70: 1; dobutamine (any dose): 2; NEE > 0: 3; NEE > 0.1 mcg/kg/min: 4 |
-| Neurological | lowest GCS (component minima) 13–14/10–12/6–9/< 6: 1/2/3/4; not assessable unless eye, verbal and motor are all available in the window |
+| Neurological | lowest GCS (component minima) 13–14/10–12/6–9/< 6: 1/2/3/4; hours with an intubated verbal response and no assessable verbal score are imputed GCS 15 (neuro 0, flagged `sofa_neuro_imputed`); otherwise not assessable unless eye, verbal and motor are all available in the window |
 | Renal | creatinine ≥ 1.2/2/3.5/5 mg/dL: 1/2/3/4; 24-h urine < 500: 3, < 200: 4 — urine criterion only once a full 24-h window exists (h ≥ 23) |
 
-Intubated verbal responses (AmsterdamUMCdb “Geïntubeerd”) are not assessable (NULL), not V1. Dobutamine contributes no NEE and does not count as a vasopressor. A component with no data in the window contributes 0 (renal: 0 when neither input exists). NWICU: no respiratory or neurological input, MAP-only cardiovascular (maximum 13). Peak first-day SOFA = max over h = 0…23. `hourly_sofa_gcs15` (MIMIC-IV) assigns GCS 15 in hours with an active sedative infusion or ventilation signal.
+Intubated verbal responses (MIMIC-IV “No Response-ETT”, AmsterdamUMCdb “Geïntubeerd”) are stored with verbal = NaN, the source text kept and `gcs_intubated = TRUE`; eICU-CRD and HiRID release no intubation label, so their verbal scores are used as charted. Dobutamine contributes no NEE and does not count as a vasopressor. A component with no data in the window contributes 0 (renal: 0 when neither input exists). NWICU: no respiratory or neurological input, MAP-only cardiovascular (maximum 13). Peak first-day SOFA = max over h = 0…23. `hourly_sofa_gcs15` (MIMIC-IV) assigns GCS 15 in hours with an active sedative infusion or ventilation signal.
 
 ## Sepsis-3 (`derive/sepsis.py`)
 

@@ -101,6 +101,11 @@ def table3_sofa_bands(cfg, con, dbs, sofa_file="hourly_sofa"):
         ratio = occ.icu_mortality_pct.iloc[-1] / lo_m if len(occ) > 1 and lo_m > 0 else None
         df["ratio_highest_lowest"] = ratio
         df["monotonic"] = bool(occ.icu_mortality_pct.is_monotonic_increasing)
+        cols = [c[0] for c in con.execute(f"DESCRIBE SELECT * FROM {pq(cfg.parquet(db, sofa_file))}").fetchall()]
+        if "sofa_neuro_imputed" in cols:  # stays whose first-day neuro score includes imputed GCS 15
+            df["pct_stays_neuro_gcs15_imputed_day1"] = con.execute(f"""
+                SELECT 100.0 * avg(x::INT) FROM (SELECT stay_id, bool_or(sofa_neuro_imputed) x
+                FROM {pq(cfg.parquet(db, sofa_file))} WHERE hour_offset BETWEEN 0 AND 23 GROUP BY 1)""").fetchone()[0]
         rows.append(df.drop(columns="order"))
     return pd.concat(rows, ignore_index=True) if rows else None
 

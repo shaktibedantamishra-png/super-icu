@@ -117,21 +117,53 @@ def test_dobutamine_scores_cardiovascular_two(run):
                       WHERE dobutamine = 1 AND any_vasopressor AND coalesce(nee_max, 0) = 0""")[0][0] == 0
 
 
-def test_neuro_not_assessable_without_all_gcs_components():
-    """A missing (e.g. intubated) verbal score must give a NULL neurological score, not 4."""
+def _sofa_one_hour(**over):
     from types import SimpleNamespace
-    from superic.derive import sofa
-    con = duckdb.connect()
-    con.execute("""CREATE TABLE hv AS SELECT 1::BIGINT stay_id, 0::BIGINT hour_offset, 4.0 gcs_eye_min,
-                   NULL::DOUBLE gcs_verbal_min, 6.0 gcs_motor_min, NULL::DOUBLE pf_min, 0 mech_vent_signal,
-                   200.0 plt_min, 0.5 bili_max, 80.0 map_min, NULL::DOUBLE nee_max, 0 dobutamine,
-                   0.8 creat_max, NULL::DOUBLE uo_ml""")
     import superic.derive.sofa as S
+    row = dict(gcs_eye_min="4.0", gcs_verbal_min="NULL::DOUBLE", gcs_motor_min="6.0", gcs_intubated="0",
+               pf_min="NULL::DOUBLE", mech_vent_signal="0", plt_min="200.0", bili_max="0.5", map_min="80.0",
+               nee_max="NULL::DOUBLE", dobutamine="0", creat_max="0.8", uo_ml="NULL::DOUBLE")
+    row.update(over)
+    con = duckdb.connect()
+    con.execute("CREATE TABLE hv AS SELECT 1::BIGINT stay_id, 0::BIGINT hour_offset, "
+                + ", ".join(f"{v} AS {k}" for k, v in row.items()))
     orig = S.concept
     S.concept = lambda cfg, db, name: "hv"
     try:
-        r = con.execute(sofa.sofa_sql(SimpleNamespace(), "mimic")).fetchone()
+        r = con.execute(S.sofa_sql(SimpleNamespace(), "mimic")).fetchone()
     finally:
         S.concept = orig
-    cols = [d[0] for d in con.description]
-    assert r[cols.index("sofa_neuro")] is None
+    return dict(zip([d[0] for d in con.description], r))
+
+
+def test_neuro_not_assessable_without_all_gcs_components():
+    """A missing verbal score (not intubated) gives a NULL neurological score, never 4."""
+    r = _sofa_one_hour()
+    assert r["sofa_neuro"] is None and r["sofa_neuro_imputed"] is False
+
+
+def test_intubated_verbal_imputed_gcs15():
+    """Intubated verbal with no assessable verbal score: GCS 15 imputed, neuro 0, flagged."""
+    r = _sofa_one_hour(gcs_intubated="1", gcs_eye_min="1.0", gcs_motor_min="1.0")
+    assert r["sofa_neuro"] == 0 and r["sofa_neuro_imputed"] is True
+    # an assessable verbal score in the hour is used as observed
+    r = _sofa_one_hour(gcs_intubated="1", gcs_verbal_min="1.0", gcs_eye_min="1.0", gcs_motor_min="1.0")
+    assert r["sofa_neuro"] == 4 and r["sofa_neuro_imputed"] is False
+
+
+def test_intubated_verbal_flagged_at_extraction(run):
+    cfg, con = run
+    r = q(con, f"""SELECT count(*), count(value) FROM '{cfg.parquet('mimic', 'gcs_verbal')}'
+                   WHERE gcs_intubated""")[0]
+    assert r[0] > 0 and r[1] == 0   # rows kept with text, verbal value NaN
+
+
+def test_extraction_skips_only_up_to_date_concepts(run):
+    cfg, con = run
+    from superic import extract
+    assert extract.run(cfg, con, "mimic", concepts=["heart_rate"]) == {}          # unchanged: skipped
+    st = cfg.out("mimic") / "_extract_state.json"
+    import json
+    state = json.loads(st.read_text()); state["heart_rate"] = "stale"; st.write_text(json.dumps(state))
+    assert "heart_rate" in extract.run(cfg, con, "mimic", concepts=["heart_rate"])  # stale: rebuilt
+    assert "heart_rate" in extract.run(cfg, con, "mimic", concepts=["heart_rate"], force=True)

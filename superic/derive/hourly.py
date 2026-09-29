@@ -63,6 +63,12 @@ def _sql(cfg, con, db, k, n):
         rng = f"AND {in_range('value', rk)}" if rk in RANGES else ""
         parts.append(f"SELECT stay_id, CAST(floor(t_hours) AS BIGINT) AS hour_offset, '{c}' AS c, value AS v "
                      f"FROM {rel} WHERE {part} AND t_hours >= 0 AND value IS NOT NULL {rng}")
+    verbal = concept(cfg, db, "gcs_verbal")
+    has_intub = bool(verbal) and "gcs_intubated" in [
+        r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {verbal}").fetchall()]
+    if has_intub:  # hours with an intubated ("not assessable") verbal response
+        parts.append(f"SELECT stay_id, CAST(floor(t_hours) AS BIGINT), 'gcs_intubated', 1.0 FROM {verbal} "
+                     f"WHERE {part} AND t_hours >= 0 AND gcs_intubated")
     pf = concept(cfg, db, "pf_ratio")
     if pf:
         parts.append(f"SELECT stay_id, CAST(floor(t_hours) AS BIGINT), 'pf_ratio', pf_ratio FROM {pf} WHERE {part} AND t_hours >= 0")
@@ -70,6 +76,7 @@ def _sql(cfg, con, db, k, n):
     aggs += [f"{fn}(v) FILTER (WHERE c = '{c}') AS {c}_{fn}" for c, fn in
              [("map_invasive", "min"), ("map_noninvasive", "min"), ("sbp_invasive", "min"), ("sbp_noninvasive", "min")]]
     aggs.append("min(v) FILTER (WHERE c = 'pf_ratio') AS pf_min")
+    aggs.append("CAST(max(v) FILTER (WHERE c = 'gcs_intubated') AS INT) AS gcs_intubated")
     long = " UNION ALL ".join(parts)
     hv = f"(SELECT stay_id, hour_offset, {', '.join(aggs)} FROM ({long}) GROUP BY ALL)"
     nee = concept(cfg, db, "hourly_nee")
@@ -82,7 +89,7 @@ def _sql(cfg, con, db, k, n):
     SELECT g.stay_id, g.hour_offset, {cols},
            coalesce(h.map_invasive_min, h.map_noninvasive_min) AS map_min,
            coalesce(h.sbp_invasive_min, h.sbp_noninvasive_min) AS sbp_min,
-           h.pf_min, {nee_cols},
+           h.pf_min, coalesce(h.gcs_intubated, 0) AS gcs_intubated, {nee_cols},
            CASE WHEN mv.stay_id IS NOT NULL THEN 1 ELSE 0 END AS mech_vent_signal
     FROM (SELECT * FROM {grid} WHERE {part}) g
     LEFT JOIN {hv} h USING (stay_id, hour_offset)

@@ -9,7 +9,10 @@ SOFA at hour h scores the worst value of each input over the trailing 24-hour wi
   cardiovascular  MAP <70:1; dobutamine (any dose):2; norepinephrine-equivalent <=0.1:3, >0.1:4
                   (mcg/kg/min)
   neurological    lowest GCS (component-wise minima) 13-14:1, 10-12:2, 6-9:3, <6:4; not assessable
-                  (NULL) unless eye, verbal and motor are all available in the window
+                  (NULL) unless eye, verbal and motor are all available in the window. Hours with
+                  an intubated verbal response (MIMIC-IV "No Response-ETT", AmsterdamUMCdb
+                  "Geintubeerd") and no assessable verbal score are imputed GCS 15 (neuro 0);
+                  `sofa_neuro_imputed` flags windows containing such hours
   renal           creatinine >=1.2:1, >=2:2, >=3.5:3, >=5:4 (mg/dL) or 24-h urine <500 mL:3, <200 mL:4
                   (urine criterion only once a full 24-h window exists, h >= 23; scored 0 when
                   neither input is available)
@@ -47,10 +50,22 @@ def sedation_hours(cfg, db) -> str:
     return "(SELECT DISTINCT * FROM (" + " UNION ALL ".join(parts) + "))"
 
 
+def _imp(a):
+    return f"(coalesce({a}.gcs_intubated, 0) = 1 AND {a}.gcs_verbal_min IS NULL)"
+
+
 def sofa_sql(cfg, db, gcs_mode: str = "observed", k: int = 0, n: int = 1) -> str:
     hv = f"(SELECT * FROM {concept(cfg, db, 'hourly_values')} WHERE stay_id % {n} = {k})"
     comp = {"resp": True, "neuro": True, "cv_nee": True, **COMPONENTS.get(db, {})}
     ge, gv, gm = "gcs_eye_min", "gcs_verbal_min", "gcs_motor_min"
+    # Hours with an intubated verbal response and no assessable verbal score: GCS 15 imputed
+    # (eye 4, verbal 5, motor 6), flagged as gcs_imputed.
+    hv = f"""(SELECT h.* REPLACE (
+                 CASE WHEN {_imp('h')} THEN 4 ELSE h.gcs_eye_min END AS gcs_eye_min,
+                 CASE WHEN {_imp('h')} THEN 5 ELSE h.gcs_verbal_min END AS gcs_verbal_min,
+                 CASE WHEN {_imp('h')} THEN 6 ELSE h.gcs_motor_min END AS gcs_motor_min),
+                 CAST({_imp('h')} AS INT) AS gcs_imputed
+              FROM {hv} h)"""
     src = hv
     if gcs_mode == "sedation15":
         src = f"""(SELECT h.* REPLACE (
@@ -69,6 +84,7 @@ def sofa_sql(cfg, db, gcs_mode: str = "observed", k: int = 0, n: int = 1) -> str
                {_w('min', 'pf_min')} pf, {_w('max', 'mech_vent_signal')} mv,
                {_w('min', 'plt_min')} plt, {_w('max', 'bili_max')} bili,
                {_w('min', 'map_min')} mapv, {_w('max', 'nee_max')} nee, {_w('max', 'dobutamine')} dobu,
+               {_w('max', 'gcs_imputed')} gimp,
                {_w('min', ge)} ge, {_w('min', gv)} gv, {_w('min', gm)} gm,
                {_w('max', 'creat_max')} cr, {_w('sum', 'uo_ml')} uo24
         FROM {src}
@@ -82,6 +98,7 @@ def sofa_sql(cfg, db, gcs_mode: str = "observed", k: int = 0, n: int = 1) -> str
                WHEN bili >= 1.2 THEN 1 ELSE 0 END AS sofa_hep,
           CASE {cv_nee} WHEN mapv < 70 THEN 1 WHEN mapv IS NULL THEN NULL ELSE 0 END AS sofa_cv,
           {neuro} AS sofa_neuro,
+          {"coalesce(gimp, 0) = 1" if comp["neuro"] else "FALSE"} AS sofa_neuro_imputed,
           greatest(CASE WHEN cr >= 5 THEN 4 WHEN cr >= 3.5 THEN 3 WHEN cr >= 2 THEN 2 WHEN cr >= 1.2 THEN 1
                         ELSE 0 END,
                    CASE WHEN hour_offset < 23 THEN 0 WHEN uo24 < 200 THEN 4 WHEN uo24 < 500 THEN 3 ELSE 0 END) AS sofa_renal

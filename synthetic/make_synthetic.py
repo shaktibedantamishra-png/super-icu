@@ -69,6 +69,9 @@ def make(out: Path, n_stays: int = 60, seed: int = 7):
                 v = rnd.gauss(m - (15 * sick if item in (220052, 220181) else 0), s)
                 if item in (220739, 223900, 223901):
                     v = max(1, min({220739: 4, 223900: 5, 223901: 6}[item], round(v - 2 * sick)))
+                if item == 223900 and sick > 0.5 and h < 24:  # intubated: verbal not assessable
+                    chart.append((sid, hadm, stay, None, ts(t), ts(t), item, "No Response-ETT", 1, u, 0))
+                    continue
                 chart.append((sid, hadm, stay, None, ts(t), ts(t), item, round(v, 1), round(v, 1), u, 0))
             outp.append((sid, hadm, stay, None, ts(t), ts(t), 226559, round(max(0, rnd.gauss(70 - 40 * sick, 30))), "mL"))
             if h % 6 == 0:

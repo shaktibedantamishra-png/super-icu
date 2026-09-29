@@ -36,10 +36,10 @@ concepts:
 
   # GCS subscores (listitems, value = valueid). Items 6732/6734/6735 list the best response
   # first (valueid 1) and are inverted; 13077/13072/13066 already score by valueid.
-  # Verbal "Geintubeerd" (6735, valueid 8) is not assessable: value NULL (text kept in value_str).
+  # Verbal "Geintubeerd" (6735) is not assessable: value NULL, text kept, gcs_intubated = TRUE.
   gcs_eye:               {table: listitems, ids: {6732: "5 - value", 13077: null}}
   gcs_motor:             {table: listitems, ids: {6734: "7 - value", 13072: null}}
-  gcs_verbal:            {table: listitems, ids: {6735: "CASE WHEN value >= 6 THEN NULL ELSE 6 - value END", 13066: null}}
+  gcs_verbal:            {table: listitems, ids: {6735: "CASE WHEN value_str ILIKE '%ntubeerd%' OR value >= 6 THEN NULL ELSE 6 - value END", 13066: null}, columns: {gcs_intubated: "coalesce(value_str ILIKE '%ntubeerd%', FALSE)"}}
   rass:                  {table: listitems, ids: [14444], convert: "TRY_CAST(regexp_extract(value_str, '^([+-]?[0-9])', 1) AS DOUBLE)"}
   ventilator_mode_raw:   {table: listitems, ids: [12290]}
 
