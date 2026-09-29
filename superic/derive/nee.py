@@ -18,7 +18,8 @@ only the records starting at that instant, which under-counts overlapping infusi
 (e.g. a vasopressin change while norepinephrine continues). Both modes here sum all
 concurrent infusions. Where a source provides exposure without a
 reconstructable dose (e.g. HiRID dopamine/phenylephrine), only the binary
-`any_vasopressor` flag is set.
+`any_vasopressor` flag is set. Dobutamine adds nothing to NEE; any running dobutamine sets
+`any_dobutamine` (cardiovascular SOFA 2) and does not count as a vasopressor.
 """
 from ..db import write
 from .common import concept
@@ -60,13 +61,14 @@ def normalised(drug: str) -> str:
 def build(cfg, con, db):
     grid = concept(cfg, db, "hourly_grid")
     parts = []
-    for drug, k in FACTORS.items():
+    # dobutamine contributes no NEE but is flagged for cardiovascular SOFA 2
+    for drug, k in {**FACTORS, "dobutamine": 0.0}.items():
         rel = concept(cfg, db, drug)
         if not rel:
             continue
         parts.append(f"""
         SELECT i.stay_id, '{drug}' AS drug, i.t_start, i.t_end,
-               {k} * ({normalised(drug)}) AS nee_part, rate > 0 AS active
+               {k} * ({normalised(drug) if k else 'rate'}) AS nee_part, coalesce(rate > 0, TRUE) AS active
         FROM (SELECT r.*, coalesce(r.weight_kg, w.wt) AS wt FROM {rel} r LEFT JOIN {weight_sql(cfg, db)} w USING (stay_id)) i
         WHERE t_start IS NOT NULL AND t_end IS NOT NULL AND t_end > t_start AND t_end > 0""")
     if not parts or not grid:
@@ -77,13 +79,17 @@ def build(cfg, con, db):
     WITH iv AS ({union}),
     cp AS (SELECT DISTINCT stay_id, t FROM (SELECT stay_id, t_start AS t FROM iv UNION ALL SELECT stay_id, t_end FROM iv)),
     per_drug AS (
-        SELECT cp.stay_id, cp.t, iv.drug, max(iv.nee_part) AS d, bool_or(iv.active) AS active
+        SELECT cp.stay_id, cp.t, iv.drug, max(iv.nee_part) AS d,
+               bool_or(iv.active AND iv.drug <> 'dobutamine') AS active,
+               bool_or(iv.active AND iv.drug = 'dobutamine') AS dobu
         FROM cp LEFT JOIN iv ON iv.stay_id = cp.stay_id AND cp.t >= iv.t_start AND cp.t < iv.t_end
         GROUP BY ALL
     ),
-    ev AS (SELECT stay_id, t, coalesce(sum(d), 0) AS nee, coalesce(bool_or(active), FALSE) AS active
+    ev AS (SELECT stay_id, t, coalesce(sum(d) FILTER (WHERE drug <> 'dobutamine'), 0) AS nee,
+                  coalesce(bool_or(active), FALSE) AS active, coalesce(bool_or(dobu), FALSE) AS dobu
            FROM per_drug GROUP BY ALL)
-    SELECT g.stay_id, g.hour_offset, max(ev.nee) AS nee_max, bool_or(ev.active) AS any_vasopressor
+    SELECT g.stay_id, g.hour_offset, max(ev.nee) AS nee_max, bool_or(ev.active) AS any_vasopressor,
+           bool_or(ev.dobu) AS any_dobutamine
     FROM ev JOIN {grid} g ON g.stay_id = ev.stay_id AND g.hour_offset = CAST(floor(ev.t) AS BIGINT)
     GROUP BY ALL"""
         return write(con, sql, cfg.parquet(db, "hourly_nee"), f"{db}/hourly_nee")
@@ -97,7 +103,9 @@ def build(cfg, con, db):
     per_drug AS (
         SELECT stay_id, hour_offset, drug, max(nee_part) AS d, bool_or(active) AS active FROM hrs GROUP BY ALL
     )
-    SELECT g.stay_id, g.hour_offset, sum(p.d) AS nee_max, bool_or(p.active) AS any_vasopressor
+    SELECT g.stay_id, g.hour_offset, coalesce(sum(p.d) FILTER (WHERE p.drug <> 'dobutamine'), 0) AS nee_max,
+           coalesce(bool_or(p.active) FILTER (WHERE p.drug <> 'dobutamine'), FALSE) AS any_vasopressor,
+           coalesce(bool_or(p.active) FILTER (WHERE p.drug = 'dobutamine'), FALSE) AS any_dobutamine
     FROM per_drug p JOIN {grid} g USING (stay_id, hour_offset)
     GROUP BY ALL"""
     return write(con, sql, cfg.parquet(db, "hourly_nee"), f"{db}/hourly_nee")

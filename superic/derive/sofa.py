@@ -6,8 +6,10 @@ SOFA at hour h scores the worst value of each input over the trailing 24-hour wi
   respiratory     PaO2/FiO2 <400:1, <300:2, <200 with invasive ventilation:3, <100 with ventilation:4
   coagulation     platelets <150:1, <100:2, <50:3, <20:4 (x10^3/uL)
   hepatic         bilirubin >=1.2:1, >=2:2, >=6:3, >=12:4 (mg/dL)
-  cardiovascular  MAP <70:1; any norepinephrine-equivalent <=0.1:3, >0.1:4 (mcg/kg/min)
-  neurological    lowest GCS (component-wise minima) 13-14:1, 10-12:2, 6-9:3, <6:4
+  cardiovascular  MAP <70:1; dobutamine (any dose):2; norepinephrine-equivalent <=0.1:3, >0.1:4
+                  (mcg/kg/min)
+  neurological    lowest GCS (component-wise minima) 13-14:1, 10-12:2, 6-9:3, <6:4; not assessable
+                  (NULL) unless eye, verbal and motor are all available in the window
   renal           creatinine >=1.2:1, >=2:2, >=3.5:3, >=5:4 (mg/dL) or 24-h urine <500 mL:3, <200 mL:4
                   (urine criterion only once a full 24-h window exists, h >= 23; scored 0 when
                   neither input is available)
@@ -58,15 +60,15 @@ def sofa_sql(cfg, db, gcs_mode: str = "observed", k: int = 0, n: int = 1) -> str
                    FROM {hv} h LEFT JOIN {sedation_hours(cfg, db)} s USING (stay_id, hour_offset))"""
     resp = """CASE WHEN pf IS NULL THEN NULL WHEN pf < 100 AND mv = 1 THEN 4 WHEN pf < 200 AND mv = 1 THEN 3
                    WHEN pf < 300 THEN 2 WHEN pf < 400 THEN 1 ELSE 0 END""" if comp["resp"] else "NULL"
-    neuro = """CASE WHEN ge IS NULL THEN NULL WHEN ge + gv + gm >= 15 THEN 0 WHEN ge + gv + gm >= 13 THEN 1
+    neuro = """CASE WHEN ge IS NULL OR gv IS NULL OR gm IS NULL THEN NULL WHEN ge + gv + gm >= 15 THEN 0 WHEN ge + gv + gm >= 13 THEN 1
                     WHEN ge + gv + gm >= 10 THEN 2 WHEN ge + gv + gm >= 6 THEN 3 ELSE 4 END""" if comp["neuro"] else "NULL"
-    cv_nee = "WHEN nee > 0.1 THEN 4 WHEN nee > 0 THEN 3" if comp["cv_nee"] else ""
+    cv_nee = "WHEN nee > 0.1 THEN 4 WHEN nee > 0 THEN 3 WHEN dobu = 1 THEN 2" if comp["cv_nee"] else ""
     return f"""
     WITH w AS (
         SELECT stay_id, hour_offset,
                {_w('min', 'pf_min')} pf, {_w('max', 'mech_vent_signal')} mv,
                {_w('min', 'plt_min')} plt, {_w('max', 'bili_max')} bili,
-               {_w('min', 'map_min')} mapv, {_w('max', 'nee_max')} nee,
+               {_w('min', 'map_min')} mapv, {_w('max', 'nee_max')} nee, {_w('max', 'dobutamine')} dobu,
                {_w('min', ge)} ge, {_w('min', gv)} gv, {_w('min', gm)} gm,
                {_w('max', 'creat_max')} cr, {_w('sum', 'uo_ml')} uo24
         FROM {src}

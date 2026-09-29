@@ -82,6 +82,10 @@ def make(out: Path, n_stays: int = 60, seed: int = 7):
                 inp.append((sid, hadm, stay, None, ts(st), ts(et), ts(st), 221906, 5, "mg", round(rnd.uniform(0.02, 0.4), 3),
                             "mcg/kg/min", 80, "FinishedRunning"))
                 st = et
+        if 0.4 < sick <= 0.6:  # inotrope only
+            st = intime + timedelta(hours=rnd.uniform(0, 6))
+            inp.append((sid, hadm, stay, None, ts(st), ts(st + timedelta(hours=rnd.uniform(2, 12))), ts(st), 221653,
+                        50, "mg", round(rnd.uniform(2, 10), 1), "mcg/kg/min", 80, "FinishedRunning"))
         if sick > 0.5:
             st = intime + timedelta(hours=rnd.uniform(0, 5))
             proc.append((sid, hadm, stay, None, ts(st), ts(st + timedelta(hours=rnd.uniform(4, 120))), ts(st), 225792,

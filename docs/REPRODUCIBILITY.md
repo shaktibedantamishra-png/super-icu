@@ -55,16 +55,24 @@ mapped, so Tier-B sepsis was 6.2%. With all 71: 22,872 stays with antibiotic exp
 Tier-B sepsis (53.6% of the cohort).
 
 **6. AmsterdamUMCdb.** GCS list-item value IDs were used as scores (value ID 1 is the *best*
-response in items 6732/6734/6735, so alert patients scored GCS 3 and neurological SOFA 4);
-coagulation, hepatic and renal components were scored only in hours with a measurement (< 10% of
-stay-hours, as the manuscript notes); creatinine and bilirubin were not extracted (DuckDB issue).
-The rebuilt code inverts the scales, uses the 24-h window and reads creatinine/bilirubin; the files
-are read as Windows-1252.
+response in items 6732/6734/6735, so alert patients scored low GCS; CNS SOFA 4 in 45.3% of assessed
+stays), and cardiovascular SOFA 4 was never scored. Coagulation, hepatic and renal components were
+scored only in hours with a measurement (< 10% of stay-hours, as the manuscript notes); the rebuild
+uses the 24-h window. Creatinine and bilirubin *were* in the original store (108,142 and 35,842 rows);
+an earlier version of this report said otherwise, which was wrong. Files are read as Windows-1252.
 
 **7. Sepsis Tier A.** Culture–antibiotic pairing was reconstructed from the stated rule; the
 original pairing logic was not recoverable exactly. Rebuilt: 41,696 suspected infection, 37,006
 assessed, 30,639 Tier-A sepsis; Tier A vs B κ = 0.592 (published 44,401 / 40,300 / 37,320; κ 0.612).
 Part of the Tier-A/B change follows from the SOFA fix (item 1).
+
+## Fixes after review (v10)
+
+* Intubated verbal responses (AmsterdamUMCdb “Geïntubeerd”, 84,676 rows) were coded V1 in the first
+  rebuild; they are now not assessable, and neurological SOFA is NULL unless eye, verbal and motor
+  are all available (previously a missing component fell through to a score of 4).
+* Dobutamine now scores cardiovascular SOFA 2 at any dose in every database except NWICU, where the
+  cardiovascular component is MAP-only; it adds nothing to NEE and is not a vasopressor for septic shock.
 
 ## Manuscript statements to update
 

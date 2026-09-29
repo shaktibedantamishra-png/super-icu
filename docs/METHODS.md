@@ -31,11 +31,11 @@ SOFA at hour h scores the **worst value of each input over the trailing 24-h win
 | Respiratory | PaO2/FiO2 < 400: 1, < 300: 2, < 200 with ventilation: 3, < 100 with ventilation: 4 |
 | Coagulation | platelets < 150/100/50/20 ×10³/µL: 1/2/3/4 |
 | Hepatic | bilirubin ≥ 1.2/2/6/12 mg/dL: 1/2/3/4 |
-| Cardiovascular | MAP < 70: 1; NEE > 0: 3; NEE > 0.1 mcg/kg/min: 4 |
-| Neurological | lowest GCS (component minima) 13–14/10–12/6–9/< 6: 1/2/3/4 |
+| Cardiovascular | MAP < 70: 1; dobutamine (any dose): 2; NEE > 0: 3; NEE > 0.1 mcg/kg/min: 4 |
+| Neurological | lowest GCS (component minima) 13–14/10–12/6–9/< 6: 1/2/3/4; not assessable unless eye, verbal and motor are all available in the window |
 | Renal | creatinine ≥ 1.2/2/3.5/5 mg/dL: 1/2/3/4; 24-h urine < 500: 3, < 200: 4 — urine criterion only once a full 24-h window exists (h ≥ 23) |
 
-A component with no data in the window contributes 0 (renal: 0 when neither input exists). NWICU: no respiratory or neurological input, MAP-only cardiovascular (maximum 13). Peak first-day SOFA = max over h = 0…23. `hourly_sofa_gcs15` (MIMIC-IV) assigns GCS 15 in hours with an active sedative infusion or ventilation signal.
+Intubated verbal responses (AmsterdamUMCdb “Geïntubeerd”) are not assessable (NULL), not V1. Dobutamine contributes no NEE and does not count as a vasopressor. A component with no data in the window contributes 0 (renal: 0 when neither input exists). NWICU: no respiratory or neurological input, MAP-only cardiovascular (maximum 13). Peak first-day SOFA = max over h = 0…23. `hourly_sofa_gcs15` (MIMIC-IV) assigns GCS 15 in hours with an active sedative infusion or ventilation signal.
 
 ## Sepsis-3 (`derive/sepsis.py`)
 

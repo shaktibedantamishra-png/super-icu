@@ -100,3 +100,38 @@ def test_mappings_load():
     from superic.extract.engine import load_mapping
     for d in ["mimic", "eicu", "hirid", "nwicu", "amsterdam"]:
         assert len(load_mapping(d)) > 50, d
+
+
+def test_dobutamine_scores_cardiovascular_two(run):
+    cfg, con = run
+    r = q(con, f"""SELECT count(*) FROM '{cfg.parquet('mimic', 'hourly_sofa')}' s
+                   JOIN '{cfg.parquet('mimic', 'hourly_values')}' v USING (stay_id, hour_offset)
+                   WHERE v.dobutamine = 1 AND coalesce(v.nee_max, 0) = 0""")[0][0]
+    assert r > 0
+    bad = q(con, f"""SELECT count(*) FROM '{cfg.parquet('mimic', 'hourly_sofa')}' s
+                     JOIN '{cfg.parquet('mimic', 'hourly_values')}' v USING (stay_id, hour_offset)
+                     WHERE v.dobutamine = 1 AND coalesce(v.nee_max, 0) = 0 AND s.sofa_cv < 2""")[0][0]
+    assert bad == 0
+    # dobutamine is not a vasopressor (septic shock definition)
+    assert q(con, f"""SELECT count(*) FROM '{cfg.parquet('mimic', 'hourly_values')}'
+                      WHERE dobutamine = 1 AND any_vasopressor AND coalesce(nee_max, 0) = 0""")[0][0] == 0
+
+
+def test_neuro_not_assessable_without_all_gcs_components():
+    """A missing (e.g. intubated) verbal score must give a NULL neurological score, not 4."""
+    from types import SimpleNamespace
+    from superic.derive import sofa
+    con = duckdb.connect()
+    con.execute("""CREATE TABLE hv AS SELECT 1::BIGINT stay_id, 0::BIGINT hour_offset, 4.0 gcs_eye_min,
+                   NULL::DOUBLE gcs_verbal_min, 6.0 gcs_motor_min, NULL::DOUBLE pf_min, 0 mech_vent_signal,
+                   200.0 plt_min, 0.5 bili_max, 80.0 map_min, NULL::DOUBLE nee_max, 0 dobutamine,
+                   0.8 creat_max, NULL::DOUBLE uo_ml""")
+    import superic.derive.sofa as S
+    orig = S.concept
+    S.concept = lambda cfg, db, name: "hv"
+    try:
+        r = con.execute(sofa.sofa_sql(SimpleNamespace(), "mimic")).fetchone()
+    finally:
+        S.concept = orig
+    cols = [d[0] for d in con.description]
+    assert r[cols.index("sofa_neuro")] is None

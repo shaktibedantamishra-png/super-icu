@@ -74,8 +74,9 @@ def _sql(cfg, con, db, k, n):
     hv = f"(SELECT stay_id, hour_offset, {', '.join(aggs)} FROM ({long}) GROUP BY ALL)"
     nee = concept(cfg, db, "hourly_nee")
     nee_join = f"LEFT JOIN {nee} ne USING (stay_id, hour_offset)" if nee else ""
-    nee_cols = ("ne.nee_max, coalesce(ne.any_vasopressor, FALSE) AS any_vasopressor" if nee
-                else "CAST(NULL AS DOUBLE) AS nee_max, FALSE AS any_vasopressor")
+    nee_cols = ("ne.nee_max, coalesce(ne.any_vasopressor, FALSE) AS any_vasopressor, "
+                "CAST(coalesce(ne.any_dobutamine, FALSE) AS INT) AS dobutamine" if nee
+                else "CAST(NULL AS DOUBLE) AS nee_max, FALSE AS any_vasopressor, 0 AS dobutamine")
     cols = ", ".join(f"h.{col}" for col in SIMPLE)
     return f"""
     SELECT g.stay_id, g.hour_offset, {cols},

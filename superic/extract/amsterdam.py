@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from ..db import csv, pq
+from ..db import _wait, csv, pq
 
 log = logging.getLogger("superic")
 
@@ -40,6 +40,7 @@ def utf8_copy(cfg, src: Path) -> Path:
         while block := fi.read(1 << 26):
             fo.write(block.decode("cp1252", errors="replace").encode("utf-8"))
     tmp.replace(dst)
+    _wait(dst)
     return dst
 
 
