@@ -4,8 +4,11 @@ Acute physiology points use the worst value over the first 24 h (hour offsets 0-
 hourly aggregates, scored with Knaus et al. (1985) thresholds; age points are added. Chronic
 health points are not derived (0). Oxygenation: when FiO2 >= 0.5 the A-a gradient is
 approximated as FiO2 x 713 - PaCO2/0.8 - PaO2 with PaCO2 = 40 mmHg; otherwise PaO2 is scored.
-GCS points = 15 - lowest GCS (verbal scored 1 when intubated). The GCS-points rule of the
-originally released store could not be reproduced exactly, so outputs are descriptive.
+GCS points = 15 - lowest GCS; hours with an intubated verbal response and no assessable verbal
+score are imputed GCS 15 and flagged (gcs_imputed), as for neurological SOFA. MAP, respiratory
+rate, haematocrit and creatinine are scored at both extremes. Creatinine points are doubled when
+KDIGO AKI (creatinine stage >= 1 or urine-output stage >= 2) is present in hours 0-23 (arf).
+Chronic health points are not derived (0).
 """
 from ..cohort import load as cohort
 from ..db import write
@@ -32,6 +35,9 @@ WBC = [("x >= 40", 4), ("x >= 20", 2), ("x >= 15", 1), ("x >= 3", 0), ("x >= 1",
 AGE = [("x >= 75", 6), ("x >= 65", 5), ("x >= 55", 3), ("x >= 45", 2), ("x < 45", 0)]
 
 
+IMP = "(coalesce(gcs_intubated, 0) = 1 AND gcs_verbal_min IS NULL)"  # same rule as sofa._imp
+
+
 def build(cfg, con, db):
     hv, pf = concept(cfg, db, "hourly_values"), concept(cfg, db, "pf_ratio")
     if not hv:
@@ -43,29 +49,39 @@ def build(cfg, con, db):
                              WHEN fio2 * 713 - 50 - pao2 >= 200 THEN 2 ELSE 0 END
                      ELSE CASE WHEN pao2 > 70 THEN 0 WHEN pao2 >= 61 THEN 1 WHEN pao2 >= 55 THEN 3 ELSE 4 END END) AS oxy_pts
                    FROM {pf} WHERE t_hours >= 0 AND t_hours < 24 GROUP BY 1)"""
+    ak = concept(cfg, db, "aki_kdigo_hourly")
+    arf = (f"""(SELECT stay_id, max(CASE WHEN aki_creat_stage >= 1 OR aki_uo_stage >= 2 THEN 1 ELSE 0 END) AS arf
+               FROM {ak} WHERE hour_offset BETWEEN 0 AND 23 GROUP BY 1)""" if ak
+           else "(SELECT NULL::BIGINT stay_id, 0 arf WHERE FALSE)")
     sql = f"""
     WITH d AS (SELECT * FROM {hv} WHERE hour_offset BETWEEN 0 AND 23),
     p AS (
         SELECT stay_id,
           max(greatest({_pts('temp_max', TEMP)}, {_pts('temp_min', TEMP)})) AS temp_pts,
-          max({_pts('map_min', MAP)}) AS map_pts,
+          max(greatest({_pts('map_min', MAP)}, {_pts('map_max', MAP)})) AS map_pts,
           max(greatest({_pts('hr_max', HR)}, {_pts('hr_min', HR)})) AS hr_pts,
-          max({_pts('rr_max', RR)}) AS rr_pts,
+          max(greatest({_pts('rr_max', RR)}, {_pts('rr_min', RR)})) AS rr_pts,
           max(greatest({_pts('ph_min', PH)}, {_pts('ph_max', PH)})) AS ph_pts,
           max(greatest({_pts('na_max', NA)}, {_pts('na_min', NA)})) AS na_pts,
           max(greatest({_pts('k_max', K)}, {_pts('k_min', K)})) AS k_pts,
-          max({_pts('creat_max', CR)}) AS creat_pts,
-          max({_pts('hct_min', HCT)}) AS hct_pts,
+          max(greatest({_pts('creat_max', CR)}, {_pts('creat_min', CR)})) AS creat_raw_pts,
+          max(greatest({_pts('hct_min', HCT)}, {_pts('hct_max', HCT)})) AS hct_pts,
           max(greatest({_pts('wbc_max', WBC)}, {_pts('wbc_min', WBC)})) AS wbc_pts,
-          15 - min(gcs_eye_min + gcs_verbal_min + gcs_motor_min) AS gcs_pts
+          15 - min(CASE WHEN {IMP} THEN 15
+                        ELSE gcs_eye_min + gcs_verbal_min + gcs_motor_min END) AS gcs_pts,
+          max(CASE WHEN {IMP} THEN 1 ELSE 0 END) AS gcs_imputed
         FROM d GROUP BY 1
+    ),
+    q AS (
+        SELECT p.*, coalesce(a.arf, 0) AS arf, creat_raw_pts * (1 + coalesce(a.arf, 0)) AS creat_pts
+        FROM p LEFT JOIN {arf} a USING (stay_id)
     )
-    SELECT p.*, coalesce(o.oxy_pts, 0) AS oxy_pts,
+    SELECT q.*, coalesce(o.oxy_pts, 0) AS oxy_pts,
            {_pts('c.age', AGE)} AS age_pts, 0 AS chronic_health_pts,
            temp_pts + map_pts + hr_pts + rr_pts + ph_pts + na_pts + k_pts + creat_pts + hct_pts + wbc_pts
              + coalesce(gcs_pts, 0) + coalesce(o.oxy_pts, 0) AS aps,
            temp_pts + map_pts + hr_pts + rr_pts + ph_pts + na_pts + k_pts + creat_pts + hct_pts + wbc_pts
              + coalesce(gcs_pts, 0) + coalesce(o.oxy_pts, 0) + {_pts('c.age', AGE)} AS apache_ii
-    FROM p JOIN {cohort(cfg, con, db)} c USING (stay_id)
+    FROM q JOIN {cohort(cfg, con, db)} c USING (stay_id)
     LEFT JOIN {oxy if pf else '(SELECT NULL::BIGINT stay_id, 0 oxy_pts WHERE FALSE)'} o USING (stay_id)"""
     return write(con, sql, cfg.parquet(db, "apache_ii"), f"{db}/apache_ii")

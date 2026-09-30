@@ -22,6 +22,9 @@ SIMPLE = {
     "hgb_min": ("hemoglobin", "min", None), "hct_min": ("hematocrit", "min", None),
     "ph_min": ("ph_arterial", "min", None), "ph_max": ("ph_arterial", "max", None),
     "uo_ml": ("urine_output", "sum", None),
+    # two-sided APACHE II scoring
+    "rr_min": ("respiratory_rate", "min", None), "hct_max": ("hematocrit", "max", None),
+    "creat_min": ("creatinine", "min", None),
 }
 
 # Additional concept files pooled into a column where a source charts the same measurement
@@ -74,7 +77,8 @@ def _sql(cfg, con, db, k, n):
         parts.append(f"SELECT stay_id, CAST(floor(t_hours) AS BIGINT), 'pf_ratio', pf_ratio FROM {pf} WHERE {part} AND t_hours >= 0")
     aggs = [f"{fn}(v) FILTER (WHERE c = '{c}') AS {col}" for col, (c, fn, _) in SIMPLE.items()]
     aggs += [f"{fn}(v) FILTER (WHERE c = '{c}') AS {c}_{fn}" for c, fn in
-             [("map_invasive", "min"), ("map_noninvasive", "min"), ("sbp_invasive", "min"), ("sbp_noninvasive", "min")]]
+             [("map_invasive", "min"), ("map_noninvasive", "min"), ("sbp_invasive", "min"), ("sbp_noninvasive", "min"),
+              ("map_invasive", "max"), ("map_noninvasive", "max")]]
     aggs.append("min(v) FILTER (WHERE c = 'pf_ratio') AS pf_min")
     aggs.append("CAST(max(v) FILTER (WHERE c = 'gcs_intubated') AS INT) AS gcs_intubated")
     long = " UNION ALL ".join(parts)
@@ -88,6 +92,7 @@ def _sql(cfg, con, db, k, n):
     return f"""
     SELECT g.stay_id, g.hour_offset, {cols},
            coalesce(h.map_invasive_min, h.map_noninvasive_min) AS map_min,
+           coalesce(h.map_invasive_max, h.map_noninvasive_max) AS map_max,
            coalesce(h.sbp_invasive_min, h.sbp_noninvasive_min) AS sbp_min,
            h.pf_min, coalesce(h.gcs_intubated, 0) AS gcs_intubated, {nee_cols},
            CASE WHEN mv.stay_id IS NOT NULL THEN 1 ELSE 0 END AS mech_vent_signal
