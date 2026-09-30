@@ -13,6 +13,7 @@ Chronic health points are not derived (0).
 from ..cohort import load as cohort
 from ..db import write
 from .common import concept
+from .sofa import sedation_hours
 
 
 def _pts(expr, rules):
@@ -38,10 +39,10 @@ AGE = [("x >= 75", 6), ("x >= 65", 5), ("x >= 55", 3), ("x >= 45", 2), ("x < 45"
 IMP = "(coalesce(gcs_intubated, 0) = 1 AND gcs_verbal_min IS NULL)"  # same rule as sofa._imp
 
 
-def build(cfg, con, db):
+def apache_sql(cfg, con, db, gcs_mode: str = "observed") -> str:
+    """gcs_mode='sedation15': GCS 15 during hours with an active sedative infusion or invasive
+    ventilation (same rule as the SOFA sensitivity analysis, sofa.sedation_hours)."""
     hv, pf = concept(cfg, db, "hourly_values"), concept(cfg, db, "pf_ratio")
-    if not hv:
-        return 0
     oxy = "0"
     if pf:
         oxy = f"""(SELECT stay_id, max(CASE WHEN fio2 >= 0.5 THEN
@@ -53,8 +54,14 @@ def build(cfg, con, db):
     arf = (f"""(SELECT stay_id, max(CASE WHEN aki_creat_stage >= 1 OR aki_uo_stage >= 2 THEN 1 ELSE 0 END) AS arf
                FROM {ak} WHERE hour_offset BETWEEN 0 AND 23 GROUP BY 1)""" if ak
            else "(SELECT NULL::BIGINT stay_id, 0 arf WHERE FALSE)")
+    if gcs_mode == "sedation15":
+        d = f"""SELECT h.*, (s.stay_id IS NOT NULL OR coalesce(h.mech_vent_signal, 0) = 1) AS sed
+                FROM {hv} h LEFT JOIN {sedation_hours(cfg, db)} s USING (stay_id, hour_offset)
+                WHERE h.hour_offset BETWEEN 0 AND 23"""
+    else:
+        d = f"SELECT *, FALSE AS sed FROM {hv} WHERE hour_offset BETWEEN 0 AND 23"
     sql = f"""
-    WITH d AS (SELECT * FROM {hv} WHERE hour_offset BETWEEN 0 AND 23),
+    WITH d AS ({d}),
     p AS (
         SELECT stay_id,
           max(greatest({_pts('temp_max', TEMP)}, {_pts('temp_min', TEMP)})) AS temp_pts,
@@ -67,7 +74,7 @@ def build(cfg, con, db):
           max(greatest({_pts('creat_max', CR)}, {_pts('creat_min', CR)})) AS creat_raw_pts,
           max(greatest({_pts('hct_min', HCT)}, {_pts('hct_max', HCT)})) AS hct_pts,
           max(greatest({_pts('wbc_max', WBC)}, {_pts('wbc_min', WBC)})) AS wbc_pts,
-          15 - min(CASE WHEN {IMP} THEN 15
+          15 - min(CASE WHEN {IMP} OR sed THEN 15
                         ELSE gcs_eye_min + gcs_verbal_min + gcs_motor_min END) AS gcs_pts,
           max(CASE WHEN {IMP} THEN 1 ELSE 0 END) AS gcs_imputed
         FROM d GROUP BY 1
@@ -84,4 +91,13 @@ def build(cfg, con, db):
              + coalesce(gcs_pts, 0) + coalesce(o.oxy_pts, 0) + {_pts('c.age', AGE)} AS apache_ii
     FROM q JOIN {cohort(cfg, con, db)} c USING (stay_id)
     LEFT JOIN {oxy if pf else '(SELECT NULL::BIGINT stay_id, 0 oxy_pts WHERE FALSE)'} o USING (stay_id)"""
-    return write(con, sql, cfg.parquet(db, "apache_ii"), f"{db}/apache_ii")
+    return sql
+
+
+def build(cfg, con, db):
+    if not concept(cfg, db, "hourly_values"):
+        return 0
+    n = write(con, apache_sql(cfg, con, db), cfg.parquet(db, "apache_ii"), f"{db}/apache_ii")
+    if db == "mimic":  # MIMIC-IV sensitivity analysis, as for hourly_sofa_gcs15
+        write(con, apache_sql(cfg, con, db, "sedation15"), cfg.parquet(db, "apache_ii_gcs15"), f"{db}/apache_ii_gcs15")
+    return n
