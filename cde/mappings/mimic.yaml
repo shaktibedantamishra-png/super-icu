@@ -70,7 +70,8 @@ concepts:
   mchc:                  {table: labevents, window: hospital, ids: [51249]}
   mcv:                   {table: labevents, window: hospital, ids: [51250]}
   rdw:                   {table: labevents, window: hospital, ids: [51277]}
-  neutrophils:           {table: labevents, window: hospital, ids: [52075]}
+  neutrophils:           {table: labevents, window: hospital, ids: [51256]}   # % of leukocytes, as eICU-CRD (polys)
+  neutrophils_abs:       {table: labevents, window: hospital, ids: [52075]}   # absolute count, K/uL
   lymphocytes:           {table: labevents, window: hospital, ids: [51133]}
   eosinophils:           {table: labevents, window: hospital, ids: [51200]}
   basophils:             {table: labevents, window: hospital, ids: [51146]}

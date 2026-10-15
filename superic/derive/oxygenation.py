@@ -28,7 +28,7 @@ def _ratio(cfg, con, db, num: str, out: str, lo: float, hi: float):
     if not rel or not f:
         return 0
     sql = f"""
-    WITH f AS (SELECT * FROM {f} WHERE fio2 BETWEEN 0.21 AND 1.0),
+    WITH f AS (SELECT stay_id, ft, max(fio2) AS fio2 FROM {f} WHERE fio2 BETWEEN 0.21 AND 1.0 GROUP BY 1, 2),  -- simultaneous FiO2 entries: highest
     n AS (SELECT stay_id, t_hours, value AS {num} FROM {rel} WHERE value BETWEEN {lo} AND {hi})
     SELECT n.stay_id, n.t_hours, n.{num}, f.fio2, n.{num} / f.fio2 AS {out}
     FROM n ASOF JOIN f ON n.stay_id = f.stay_id AND n.t_hours >= f.ft

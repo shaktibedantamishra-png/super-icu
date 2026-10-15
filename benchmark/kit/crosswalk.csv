@@ -1,0 +1,189 @@
+concept,superic,ricu,blended,group,level
+admission_weight_kg,admission_weight_kg,weight,weight (labels),Demographics/outcome,source
+height_cm,height_cm,height,height (labels),Demographics/outcome,source
+heart_rate,heart_rate,hr,heart_rate,Vital signs,source
+respiratory_rate,respiratory_rate,resp,respiratory_rate,Vital signs,source
+temperature_c,temperature_c,temp,temperature,Vital signs,source
+spo2,spo2,spo2,O2_pulseoxymetry_saturation,Vital signs,source
+sbp_invasive,sbp_invasive,sbp,invasive_systolic_blood_pressure,Vital signs,source
+dbp_invasive,dbp_invasive,dbp,invasive_diastolic_blood_pressure,Vital signs,source
+map_invasive,map_invasive,map,invasive_mean_blood_pressure,Vital signs,source
+sbp_noninvasive,sbp_noninvasive,,noninvasive_systolic_blood_pressure,Vital signs,source
+dbp_noninvasive,dbp_noninvasive,,noninvasive_diastolic_blood_pressure,Vital signs,source
+map_noninvasive,map_noninvasive,map,noninvasive_mean_blood_pressure,Vital signs,source
+cvp,cvp,,,Vital signs,source
+etco2,etco2,etco2,,Vital signs,source
+fio2_set,fio2_set,fio2,FiO2,Respiratory/ventilation,source
+peep_set,peep_set,,PEEP,Respiratory/ventilation,source
+peep_total,peep_total,,,Respiratory/ventilation,source
+tidal_volume_set,tidal_volume_set,,tidal_volume_setting,Respiratory/ventilation,source
+tidal_volume_observed,tidal_volume_observed,,expiratory_tidal_volume,Respiratory/ventilation,source
+plateau_pressure,plateau_pressure,,plateau_pressure,Respiratory/ventilation,source
+peak_inspiratory_pressure,peak_inspiratory_pressure,,,Respiratory/ventilation,source
+mean_airway_pressure,mean_airway_pressure,,,Respiratory/ventilation,source
+respiratory_rate_set_vent,respiratory_rate_set_vent,,respiratory_rate_setting,Respiratory/ventilation,source
+ventilator_mode_raw,ventilator_mode_raw,,ventilator_mode,Respiratory/ventilation,source
+gcs_eye,gcs_eye,egcs,glasgow_coma_score_eye,Neurological,source
+gcs_verbal,gcs_verbal,vgcs,glasgow_coma_score_motor,Neurological,source
+gcs_motor,gcs_motor,mgcs,glasgow_coma_score_verbal,Neurological,source
+rass,rass,rass,,Neurological,source
+lactate,lactate,lact,lactate,Laboratory,source
+ph_arterial,ph_arterial,ph,pH,Laboratory,source
+paco2,paco2,pco2,paCO2,Laboratory,source
+pao2,pao2,po2,paO2,Laboratory,source
+sao2,sao2,sao2,O2_arterial_saturation,Laboratory,source
+bicarbonate,hco3,bicar,bicarbonate,Laboratory,source
+base_excess,base_excess,be,,Laboratory,source
+methemoglobin,methemoglobin,methb,,Laboratory,source
+carboxyhemoglobin,carboxyhemoglobin,hbco,,Laboratory,source
+hemoglobin,hemoglobin,hgb,hemoglobin,Laboratory,source
+platelet_count,platelet_count,plt,platelets,Laboratory,source
+wbc,wbc,wbc,white_blood_cells,Laboratory,source
+mch,mch,mch,,Laboratory,source
+mchc,mchc,mchc,,Laboratory,source
+mcv,mcv,mcv,,Laboratory,source
+neutrophils,neutrophils,neut,,Laboratory,source
+band_neutrophils,band_neutrophils,bnd,,Laboratory,source
+lymphocytes_abs,lymphocytes_abs,lymph,,Laboratory,source
+sodium,sodium,na,sodium,Laboratory,source
+potassium,potassium,k,potassium,Laboratory,source
+chloride,chloride,cl,chloride,Laboratory,source
+bun,bun,bun,blood_urea_nitrogen,Laboratory,source
+creatinine,creatinine,crea,creatinine,Laboratory,source
+magnesium,magnesium,mg,magnesium,Laboratory,source
+calcium_total,calcium_total,ca,calcium,Laboratory,source
+calcium_ionized,calcium_ionized,cai,,Laboratory,source
+phosphate,phosphate,phos,phosphate,Laboratory,source
+glucose_lab,glucose_lab,glu,blood_glucose,Laboratory,source
+bilirubin_total,bilirubin_total,bili,bilirubine,Laboratory,source
+bilirubin_direct,bilirubin_direct,bili_dir,,Laboratory,source
+ast,ast,ast,aspartate_aminotransferase,Laboratory,source
+alt,alt,alt,alanine_aminotransferase,Laboratory,source
+alkaline_phosphatase,alkaline_phosphatase,alp,alkaline_phosphatase,Laboratory,source
+albumin,albumin,alb,albumin,Laboratory,source
+inr,inr,inr_pt,,Laboratory,source
+pt,pt,,,Laboratory,source
+ptt,ptt,ptt,PTT,Laboratory,source
+fibrinogen,fibrinogen,fgn,,Laboratory,source
+troponin,troponin,tnt,,Laboratory,source
+creatine_kinase,creatine_kinase,ck,,Laboratory,source
+ckmb,ckmb,ckmb,,Laboratory,source
+procalcitonin,procalcitonin,,,Laboratory,source
+cortisol,cortisol,,,Laboratory,source
+esr,esr,esr,,Laboratory,source
+urine_output,urine_output,urine,urine_output,Vital signs,source
+norepinephrine,norepinephrine,norepi_rate,norepinephrine (exposure),Drugs,source
+epinephrine,epinephrine,epi_rate,epinephrine (exposure),Drugs,source
+vasopressin,vasopressin,adh_rate,,Drugs,source
+dobutamine,dobutamine,dobu_rate,dobutamine (exposure),Drugs,source
+milrinone,milrinone,,milrinone (exposure),Drugs,source
+propofol,propofol,,propofol (exposure),Drugs,source
+midazolam,midazolam,,midazolam (exposure),Drugs,source
+dexmedetomidine,dexmedetomidine,,dexmedetomidine (exposure),Drugs,source
+fentanyl,fentanyl,,fentanyl (exposure),Drugs,source
+remifentanil,remifentanil,,,Drugs,source
+ketamine,ketamine,,ketamine (exposure),Drugs,source
+insulin_iv,insulin_iv,ins,insulin (exposure),Drugs,source
+heparin_iv,heparin_iv,,heparin (exposure),Drugs,source
+furosemide,furosemide,,furosemide (exposure),Drugs,source
+abx,abx,abx,antibiotic ingredient exposures (approximate),Drugs,source
+age,cohort.age,age,age (labels),Demographics/outcome,source
+sex,cohort.sex,sex,sex (labels),Demographics/outcome,source
+icu_mortality,cohort.icu_mortality,death,mortality (labels),Demographics/outcome,source
+icu_los,cohort.icu_los_h,los_icu,lengthofstay (labels),Demographics/outcome,source
+gcs_total,derived (hourly),gcs,glasgow_coma_score,Neurological,derived
+mechanical_ventilation,derived (vfd / sofa_resp),mech_vent,,Respiratory/ventilation,derived
+crp,c_reactive_protein,crp,,Laboratory,source
+corticosteroids,,cort,,Drugs,source
+dextrose_infusion,,dex,,Drugs,source
+sofa,hourly_sofa.sofa_total,sofa,,Derived scores/phenotypes,derived
+sofa_resp,hourly_sofa.sofa_resp,sofa_resp,,Derived scores/phenotypes,derived
+sofa_coag,hourly_sofa.sofa_coag,sofa_coag,,Derived scores/phenotypes,derived
+sofa_liver,hourly_sofa.sofa_hep,sofa_liver,,Derived scores/phenotypes,derived
+sofa_cardio,hourly_sofa.sofa_cv,sofa_cardio,,Derived scores/phenotypes,derived
+sofa_cns,hourly_sofa.sofa_neuro,sofa_cns,,Derived scores/phenotypes,derived
+sofa_renal,hourly_sofa.sofa_renal,sofa_renal,,Derived scores/phenotypes,derived
+qsofa,hourly_qsofa.qsofa,qsofa,,Derived scores/phenotypes,derived
+pafi,pf_ratio,pafi,,Derived scores/phenotypes,derived
+safi,sf_ratio,safi,,Derived scores/phenotypes,derived
+ett_gcs,hourly_values.gcs_intubated,ett_gcs,,Derived scores/phenotypes,derived
+norepi_equiv,hourly_nee.nee_max,norepi_equiv,,Derived scores/phenotypes,derived
+vent_ind,hourly_values.mech_vent_signal,vent_ind,,Respiratory/ventilation,derived
+sirs,,sirs,,Derived scores/phenotypes,derived
+news,,news,,Derived scores/phenotypes,derived
+mews,,mews,,Derived scores/phenotypes,derived
+avpu,,avpu,,Neurological,derived
+bmi,,bmi,,Demographics/outcome,derived
+supp_o2,,supp_o2,,Respiratory/ventilation,derived
+urine24,,urine24,,Vital signs,derived
+o2sat,,o2sat,,Respiratory/ventilation,derived
+dobu60,,dobu60,,Drugs,derived
+norepi_dur,,norepi_dur,,Drugs,source
+epi_dur,,epi_dur,,Drugs,source
+dobu_dur,,dobu_dur,,Drugs,source
+vaso_ind,hourly_nee.any_vasopressor,vaso_ind,,Drugs,derived
+sepsis3,sepsis3_tier_b,sep3,,Derived scores/phenotypes,derived
+aki_kdigo,aki_kdigo,,,Derived scores/phenotypes,derived
+apache_ii,apache_ii,,,Derived scores/phenotypes,derived
+vfd28,vfd28,,,Derived scores/phenotypes,derived
+oxygenation_grade,oxygenation_grade,,,Derived scores/phenotypes,derived
+Kcl,,,Kcl,Drugs,source
+NaCL,,,NaCL,Drugs,source
+abciximab,,,abciximab,Drugs,source
+acyclovir,,,acyclovir,Drugs,source
+alteplase,,,alteplase,Drugs,source
+amiodarone,,,amiodarone,Drugs,source
+amlodipine,,,amlodipine,Drugs,source
+amoxicillin,abx (class),abx (class),amoxicillin,Drugs,source
+argatroban,,,argatroban,Drugs,source
+aspirin,,,aspirin,Drugs,source
+atracurium,,,atracurium,Drugs,source
+captopril,,,captopril,Drugs,source
+carvedilol,,,carvedilol,Drugs,source
+cefazolin,abx (class),abx (class),cefazolin,Drugs,source
+cefepime,abx (class),abx (class),cefepime,Drugs,source
+ceftriaxone,abx (class),abx (class),ceftriaxone,Drugs,source
+ciprofloxacin,abx (class),abx (class),ciprofloxacin,Drugs,source
+clindamycin,abx (class),abx (class),clindamycin,Drugs,source
+clonazepam,,,clonazepam,Drugs,source
+clonidine,,,clonidine,Drugs,source
+desmopressin,,,desmopressin,Drugs,source
+dexamethasone,,cort (class),dexamethasone,Drugs,source
+diltiazem,,,diltiazem,Drugs,source
+erythromycin,abx (class),abx (class),erythromycin,Drugs,source
+esmolol,,,esmolol,Drugs,source
+fluconazole,,,fluconazole,Drugs,source
+flumazenil,,,flumazenil,Drugs,source
+gentamicin,abx (class),abx (class),gentamicin,Drugs,source
+haloperidol,,,haloperidol,Drugs,source
+lepirudin,,,lepirudin,Drugs,source
+levetiracetam,,,levetiracetam,Drugs,source
+levofloxacin,abx (class),abx (class),levofloxacin,Drugs,source
+lorazepam,,,lorazepam,Drugs,source
+magnesium sulfate,,,magnesium sulfate,Drugs,source
+meropenem,abx (class),abx (class),meropenem,Drugs,source
+methylprednisolone,,cort (class),methylprednisolone,Drugs,source
+metronidazole,abx (class),abx (class),metronidazole,Drugs,source
+mirtazapine,,,mirtazapine,Drugs,source
+morphine,,,morphine,Drugs,source
+nimodipine,,,nimodipine,Drugs,source
+nitroglycerin,,,nitroglycerin,Drugs,source
+nitroprusside,,,nitroprusside,Drugs,source
+pancuronium,,,pancuronium,Drugs,source
+phenytoin,,,phenytoin,Drugs,source
+piperacillin,abx (class),abx (class),piperacillin,Drugs,source
+potassium phosphate,,,potassium phosphate,Drugs,source
+rocuronium,,,rocuronium,Drugs,source
+spironolactone,,,spironolactone,Drugs,source
+sulfamethoxazole,abx (class),abx (class),sulfamethoxazole,Drugs,source
+thiamine,,,thiamine,Drugs,source
+thiopental,,,thiopental,Drugs,source
+tirofiban,,,tirofiban,Drugs,source
+tramadol,,,tramadol,Drugs,source
+tranexamic acid,,,tranexamic acid,Drugs,source
+triamterene,,,triamterene,Drugs,source
+vancomycin,abx (class),abx (class),vancomycin,Drugs,source
+vecuronium,,,vecuronium,Drugs,source
+sbp_any_route,,sbp,,Vital signs,source
+dbp_any_route,,dbp,,Vital signs,source
+map_any_route,,map,,Vital signs,source

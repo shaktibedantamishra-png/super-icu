@@ -26,7 +26,7 @@ def _sql(cfg, db, k, n):
     grid, cr, uo, wt = (concept(cfg, db, c) for c in ("hourly_grid", "creatinine", "urine_output", "admission_weight_kg"))
     part = f"stay_id % {n} = {k}"
     uo_part = f"""
-        u AS (SELECT stay_id, CAST(floor(t_hours) AS BIGINT) AS hour_offset, sum(value) AS uo, count(*) AS nrec
+        u AS (SELECT stay_id, CAST(floor(t_hours) AS BIGINT) AS hour_offset, round(sum(value ORDER BY value), 6) AS uo, count(*) AS nrec
               FROM {uo} WHERE {part} AND t_hours >= 0 AND value BETWEEN 0 AND 5000 GROUP BY ALL),""" if uo else """
         u AS (SELECT CAST(NULL AS BIGINT) stay_id, CAST(NULL AS BIGINT) hour_offset, CAST(NULL AS DOUBLE) uo,
                      CAST(NULL AS BIGINT) nrec WHERE FALSE),"""
@@ -35,7 +35,7 @@ def _sql(cfg, db, k, n):
     return f"""
     WITH g AS (SELECT stay_id, hour_offset FROM {grid} WHERE {part}),
     c AS (SELECT stay_id, t_hours, value FROM {cr} WHERE {part} AND value BETWEEN 0.1 AND 30),
-    ref AS (SELECT stay_id, min(value) AS ref, arg_min(t_hours, value) AS ref_t FROM c GROUP BY 1),
+    ref AS (SELECT stay_id, min(value) AS ref, arg_min(t_hours, [value, t_hours]) AS ref_t FROM c GROUP BY 1),
     ch AS (SELECT stay_id, CAST(greatest(floor(t_hours), -100000) AS BIGINT) AS hour_offset, max(value) AS cmax
            FROM c GROUP BY ALL),
     gc AS (
@@ -57,9 +57,9 @@ def _sql(cfg, db, k, n):
     ),
     uw AS (
         SELECT stay_id, hour_offset,
-          sum(uo) OVER w6 AS uo6, count(CASE WHEN nrec > 0 THEN 1 END) OVER w6 AS f6,
-          sum(uo) OVER w12 AS uo12, count(CASE WHEN nrec > 0 THEN 1 END) OVER w12 AS f12,
-          sum(uo) OVER w24 AS uo24, count(CASE WHEN nrec > 0 THEN 1 END) OVER w24 AS f24
+          round(sum(uo) OVER w6, 6) AS uo6, count(CASE WHEN nrec > 0 THEN 1 END) OVER w6 AS f6,
+          round(sum(uo) OVER w12, 6) AS uo12, count(CASE WHEN nrec > 0 THEN 1 END) OVER w12 AS f12,
+          round(sum(uo) OVER w24, 6) AS uo24, count(CASE WHEN nrec > 0 THEN 1 END) OVER w24 AS f24
         FROM gu
         WINDOW w6 AS (PARTITION BY stay_id ORDER BY hour_offset RANGE BETWEEN 5 PRECEDING AND CURRENT ROW),
                w12 AS (PARTITION BY stay_id ORDER BY hour_offset RANGE BETWEEN 11 PRECEDING AND CURRENT ROW),

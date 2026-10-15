@@ -1,0 +1,14 @@
+{
+ "superic_git": "6a31e53 APACHE II: MIMIC-IV sedation/ventilation GCS-15 sensitivity (apache_ii_gcs15)",
+ "ricu": "0.6.3",
+ "blendedicu": "5d3a68f (kit copy)",
+ "source": "/Volumes/Database/Amsterdam",
+ "db": "amsterdam",
+ "finished": "2026-10-10 18:12:16",
+ "disk_gb": {
+  "superic_out": 4.2,
+  "ricu_src": 10.74,
+  "ricu_out": 0.15,
+  "blended_out": 13.72
+ }
+}

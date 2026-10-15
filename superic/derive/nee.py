@@ -85,7 +85,7 @@ def build(cfg, con, db):
         FROM cp LEFT JOIN iv ON iv.stay_id = cp.stay_id AND cp.t >= iv.t_start AND cp.t < iv.t_end
         GROUP BY ALL
     ),
-    ev AS (SELECT stay_id, t, coalesce(sum(d) FILTER (WHERE drug <> 'dobutamine'), 0) AS nee,
+    ev AS (SELECT stay_id, t, round(coalesce(sum(d ORDER BY drug, d) FILTER (WHERE drug <> 'dobutamine'), 0), 6) AS nee,
                   coalesce(bool_or(active), FALSE) AS active, coalesce(bool_or(dobu), FALSE) AS dobu
            FROM per_drug GROUP BY ALL)
     SELECT g.stay_id, g.hour_offset, max(ev.nee) AS nee_max, bool_or(ev.active) AS any_vasopressor,
@@ -103,7 +103,7 @@ def build(cfg, con, db):
     per_drug AS (
         SELECT stay_id, hour_offset, drug, max(nee_part) AS d, bool_or(active) AS active FROM hrs GROUP BY ALL
     )
-    SELECT g.stay_id, g.hour_offset, coalesce(sum(p.d) FILTER (WHERE p.drug <> 'dobutamine'), 0) AS nee_max,
+    SELECT g.stay_id, g.hour_offset, round(coalesce(sum(p.d ORDER BY p.drug, p.d) FILTER (WHERE p.drug <> 'dobutamine'), 0), 6) AS nee_max,
            coalesce(bool_or(p.active) FILTER (WHERE p.drug <> 'dobutamine'), FALSE) AS any_vasopressor,
            coalesce(bool_or(p.active) FILTER (WHERE p.drug = 'dobutamine'), FALSE) AS any_dobutamine
     FROM per_drug p JOIN {grid} g USING (stay_id, hour_offset)

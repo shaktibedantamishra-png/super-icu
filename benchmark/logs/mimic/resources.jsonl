@@ -1,0 +1,7 @@
+{"tag": "superic_all", "rc": 0, "status": "ok", "wall_s": 117.3, "user_s": 483.6, "sys_s": 38.1, "peak_rss_gb": 9.55, "peak_tree_rss_gb": 8.69, "finished": "2026-10-10 18:14:14"}
+{"tag": "ricu_import", "rc": 0, "status": "ok", "wall_s": 3782.2, "user_s": 7911.5, "sys_s": 518.2, "peak_rss_gb": 16.65, "peak_tree_rss_gb": 15.71, "finished": "2026-10-10 19:17:16"}
+{"tag": "ricu_concepts", "rc": 0, "status": "ok", "wall_s": 385.7, "user_s": 441.4, "sys_s": 47.1, "peak_rss_gb": 9.95, "peak_tree_rss_gb": 8.75, "finished": "2026-10-10 19:23:42"}
+{"tag": "ricu_concepts_extra", "rc": 0, "status": "ok", "wall_s": 584.1, "user_s": 680.9, "sys_s": 63.1, "peak_rss_gb": 9.9, "peak_tree_rss_gb": 8.64, "finished": "2026-10-10 19:33:26"}
+{"tag": "blended_extract", "rc": 0, "status": "ok", "wall_s": 666.7, "user_s": 481.9, "sys_s": 204.2, "peak_rss_gb": 17.04, "peak_tree_rss_gb": 16.62, "finished": "2026-10-10 19:44:32"}
+{"tag": "blended_harmonize", "rc": 0, "status": "ok", "wall_s": 22.4, "user_s": 56.8, "sys_s": 25.7, "peak_rss_gb": 16.99, "peak_tree_rss_gb": 10.49, "finished": "2026-10-10 19:44:55"}
+{"tag": "summary", "rc": 0, "status": "ok", "wall_s": 18.4, "user_s": 67.7, "sys_s": 6.9, "peak_rss_gb": 13.28, "peak_tree_rss_gb": 8.88, "finished": "2026-10-10 19:45:14"}

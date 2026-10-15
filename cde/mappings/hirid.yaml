@@ -40,7 +40,6 @@ concepts:
   pao2:                  {table: observation, ids: [20000200]}
   sao2:                  {table: observation, ids: [20000800]}
   hco3:                  {table: observation, ids: [20004200]}
-  bicarbonate_lab:       {table: observation, ids: [20004200]}
   base_excess:           {table: observation, ids: [20001300]}
   methemoglobin:         {table: observation, ids: [24000549]}
   carboxyhemoglobin:     {table: observation, ids: [24000526]}
@@ -78,10 +77,13 @@ concepts:
   creatine_kinase:       {table: observation, ids: [24000210]}
   ckmb:                  {table: observation, ids: [24000220]}
   procalcitonin:         {table: observation, ids: [24000570]}
+  c_reactive_protein:    {table: observation, ids: [20002200]}                                   # mg/L
   cortisol:              {table: observation, ids: [24000665], convert: "value / 27.59"}       # nmol/L -> ug/dL
   esr:                   {table: observation, ids: [24000668]}
 
-  urine_output:          {table: observation, ids: [10020000]}
+  # urine volume from cumulative urine 30005110 (increments); 10020000 "Hourly urine volume" is a rate
+  # (mL/h) derived from it and must not be summed as a volume
+  urine_output:          {table: observation_urine, ids: [30005110]}
 
   # infusion rates in <dose unit>/min; dopamine and phenylephrine are not identifiable in HiRID
   norepinephrine:        {table: pharma_rate, kind: interval, ids: [1000656, 1000657, 1000658]}

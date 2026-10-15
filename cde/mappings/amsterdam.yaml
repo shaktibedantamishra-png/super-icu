@@ -17,7 +17,7 @@ concepts:
   respiratory_rate:      {table: numericitems, ids: [8874]}
   temperature_c:         {table: numericitems, ids: [8658, 13952, 16110]}
   cvp:                   {table: numericitems, ids: [6656]}
-  etco2:                 {table: numericitems, ids: [12805, 12356, 6707, 8884, 8885, 9658], convert: "CASE WHEN unit_raw = 'kPa' THEN value * 7.50062 ELSE value END"}
+  etco2:                 {table: numericitems, ids: {12805: "value * 7.6", 12356: null, 6707: null, 8884: null, 8885: null, 9658: null}, convert: "CASE WHEN unit_raw = 'kPa' THEN value * 7.50062 ELSE value END"}  # 12805: end-tidal CO2 in % (unit 'Geen'); % x 7.6 = mmHg
 
   fio2_set:              {table: numericitems, ids: [12282], correction: "CASE WHEN value > 1 THEN value / 100 ELSE value END"}
   fio2_observed:         {table: numericitems, ids: [12279], correction: "CASE WHEN value > 1 THEN value / 100 ELSE value END"}

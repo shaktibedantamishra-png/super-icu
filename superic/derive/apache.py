@@ -7,7 +7,8 @@ approximated as FiO2 x 713 - PaCO2/0.8 - PaO2 with PaCO2 = 40 mmHg; otherwise Pa
 GCS points = 15 - lowest GCS; hours with an intubated verbal response and no assessable verbal
 score are imputed GCS 15 and flagged (gcs_imputed), as for neurological SOFA. MAP, respiratory
 rate, haematocrit and creatinine are scored at both extremes. Creatinine points are doubled when
-KDIGO AKI (creatinine stage >= 1 or urine-output stage >= 2) is present in hours 0-23 (arf).
+KDIGO AKI (creatinine stage >= 1 or urine-output stage >= 2) is present in hours 0-23 (arf), using only data
+up to hour 23: the creatinine reference is the lowest value observed up to each hour.
 Chronic health points are not derived (0).
 """
 from ..cohort import load as cohort
@@ -50,9 +51,16 @@ def apache_sql(cfg, con, db, gcs_mode: str = "observed") -> str:
                              WHEN fio2 * 713 - 50 - pao2 >= 200 THEN 2 ELSE 0 END
                      ELSE CASE WHEN pao2 > 70 THEN 0 WHEN pao2 >= 61 THEN 1 WHEN pao2 >= 55 THEN 3 ELSE 4 END END) AS oxy_pts
                    FROM {pf} WHERE t_hours >= 0 AND t_hours < 24 GROUP BY 1)"""
-    ak = concept(cfg, db, "aki_kdigo_hourly")
-    arf = (f"""(SELECT stay_id, max(CASE WHEN aki_creat_stage >= 1 OR aki_uo_stage >= 2 THEN 1 ELSE 0 END) AS arf
-               FROM {ak} WHERE hour_offset BETWEEN 0 AND 23 GROUP BY 1)""" if ak
+    ak, crt = concept(cfg, db, "aki_kdigo_hourly"), concept(cfg, db, "creatinine")
+    # ARF uses data up to the end of hour 23 only: the creatinine reference is the lowest value
+    # observed up to each hour (not the admission minimum, which may lie after hour 23).
+    arf = (f"""(WITH c AS (SELECT stay_id, t_hours, value FROM {crt} WHERE value BETWEEN 0.1 AND 30 AND t_hours < 24),
+                 k AS (SELECT k.stay_id, k.hour_offset, k.creat_current, k.creat_min_48h, k.aki_uo_stage,
+                              (SELECT min(c.value) FROM c WHERE c.stay_id = k.stay_id AND c.t_hours < k.hour_offset + 1) AS ref0
+                       FROM {ak} k WHERE k.hour_offset BETWEEN 0 AND 23)
+               SELECT stay_id, max(CASE WHEN creat_current >= 1.5 * ref0 OR creat_current - creat_min_48h >= 0.3
+                                         OR creat_current >= 4.0 OR aki_uo_stage >= 2 THEN 1 ELSE 0 END) AS arf
+               FROM k GROUP BY 1)""" if ak and crt
            else "(SELECT NULL::BIGINT stay_id, 0 arf WHERE FALSE)")
     if gcs_mode == "sedation15":
         d = f"""SELECT h.*, (s.stay_id IS NOT NULL OR coalesce(h.mech_vent_signal, 0) = 1) AS sed

@@ -75,7 +75,8 @@ def _sql(cfg, con, db, k, n):
     pf = concept(cfg, db, "pf_ratio")
     if pf:
         parts.append(f"SELECT stay_id, CAST(floor(t_hours) AS BIGINT), 'pf_ratio', pf_ratio FROM {pf} WHERE {part} AND t_hours >= 0")
-    aggs = [f"{fn}(v) FILTER (WHERE c = '{c}') AS {col}" for col, (c, fn, _) in SIMPLE.items()]
+    aggs = [(f"round(sum(v ORDER BY v) FILTER (WHERE c = '{c}'), 6) AS {col}" if fn == "sum" else f"{fn}(v) FILTER (WHERE c = '{c}') AS {col}")
+            for col, (c, fn, _) in SIMPLE.items()]  # float sums rounded to 6 dp: summation order is not fixed
     aggs += [f"{fn}(v) FILTER (WHERE c = '{c}') AS {c}_{fn}" for c, fn in
              [("map_invasive", "min"), ("map_noninvasive", "min"), ("sbp_invasive", "min"), ("sbp_noninvasive", "min"),
               ("map_invasive", "max"), ("map_noninvasive", "max")]]
