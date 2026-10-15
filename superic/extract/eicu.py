@@ -93,7 +93,7 @@ def infusiondrug(cfg, con, ids):
     return f"""
     WITH d AS (
         SELECT CAST(patientunitstayid AS BIGINT) AS stay_id, CAST(infusionoffset AS DOUBLE) / 60 AS t,
-               CASE {case} END AS source_id, drugname,
+               CAST(infusiondrugid AS BIGINT) AS rid, CASE {case} END AS source_id, drugname,
                TRY_CAST(drugrate AS DOUBLE) AS rate,
                nullif(regexp_extract(drugname, '\\(([^)]*)\\)\\s*$', 1), '') AS rate_unit,
                TRY_CAST(patientweight AS DOUBLE) AS weight_kg
@@ -101,7 +101,7 @@ def infusiondrug(cfg, con, ids):
         WHERE ({likes}) AND CAST(patientunitstayid AS BIGINT) IN (SELECT stay_id FROM {_cohort(cfg)})
     )
     SELECT stay_id, t AS t_start,
-           least(coalesce(lead(t) OVER (PARTITION BY stay_id, source_id ORDER BY t), t + {INFUSION_CARRY_H}),
+           least(coalesce(lead(t) OVER (PARTITION BY stay_id, source_id ORDER BY t, rid), t + {INFUSION_CARRY_H}),
                  t + {INFUSION_CARRY_H}) AS t_end,
            rate, rate_unit, CAST(NULL AS DOUBLE) AS amount, CAST(NULL AS VARCHAR) AS amount_unit, weight_kg,
            source_id, drugname AS status
